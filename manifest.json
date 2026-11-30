@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Gerenciador Processo Digital",
-  "version": "2.8.0",
+  "version": "2.9.1",
   "description": "Adicionar/Remover tags coloridas em processos e gerenciar via Kanban.",
   "omnibox": { "keyword": "assinador" },
   "permissions": [
@@ -22,11 +22,15 @@
     "https://processodigital.praiagrande.sp.gov.br/*",
     "https://prefeitura.praiagrande.sp.gov.br/*",
     "https://script.google.com/*",
-    "http://10.1.0.100:88/*"
+    "http://10.1.0.100:88/*",
+    "https://pncp.gov.br/*",
+    "https://brasilapi.com.br/*",
+    "https://receitaws.com.br/*"
   ],
 
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
 
   "action": {

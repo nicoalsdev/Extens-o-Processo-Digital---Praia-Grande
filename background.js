@@ -26,7 +26,24 @@ const MAX_MONITORAMENTO = 20;
 
 const notificationData = {};
 
+//PNCP
+import { obterPregoesPorAno } from './tools/pncp/pncp-service.js';
+const PNCP_CACHE_ALARM = "pncpAutoCache";
 
+async function preCarregarPNCPBackground() {
+    const anoAtual = new Date().getFullYear();
+    const anos = [String(anoAtual), String(anoAtual - 1)];
+    console.log(`[PNCP-BG] Iniciando pré-carregamento (${anos.join(', ')})...`);
+
+    for (const ano of anos) {
+        try {
+            const res = await obterPregoesPorAno(ano, false);
+            console.log(`[PNCP-BG] ${ano}: ${res.total} pregões prontos (cache: ${res.cached}).`);
+        } catch (err) {
+            console.warn(`[PNCP-BG] Falha ao pré-carregar ${ano}:`, err.message);
+        }
+    }
+}
 
 // ========================================================================
 //  UTIL: Log formatado
@@ -759,3 +776,47 @@ async function baixarArquivoInterno(url) {
 
     }
 }
+
+
+chrome.runtime.onInstalled.addListener(() => {
+    log("Extensão instalada. Agendando alarmes.");
+
+    chrome.alarms.create(CLEANUP_ALARM_NAME, {
+        delayInMinutes: 1,
+        periodInMinutes: 24 * 60
+    });
+
+    chrome.alarms.create(ALARM_MONITOR_NAME, {
+        periodInMinutes: 3
+    });
+
+    chrome.alarms.create(PNCP_CACHE_ALARM, {
+        periodInMinutes: 360
+    });
+
+    preCarregarPNCPBackground();
+
+    chrome.tabs.create({
+        url: chrome.runtime.getURL("bem-vindo.html")
+    });
+});
+
+chrome.runtime.onStartup.addListener(() => {
+    console.log("[PNCP-BG] Navegador iniciado após ligar o PC. Carregando PNCP...");
+    preCarregarPNCPBackground();
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === CLEANUP_ALARM_NAME) {
+        cleanupOldTags();
+    }
+    if (alarm.name === ALARM_MONITOR_NAME) {
+        verificarProcessosMonitorados();
+    }
+    if (alarm.name === PNCP_CACHE_ALARM) {
+        preCarregarPNCPBackground();
+    }
+});
+
+
+
