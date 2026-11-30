@@ -46,6 +46,8 @@ secretarias.forEach((secretaria, index) => {
 
     const labelContainer = document.createElement('label');
     labelContainer.classList.add('checkbox-container', 'w-100');
+    labelContainer.classList.add('checkbox-container', 'bg-light');
+    labelContainer.classList.add('checkbox-container', 'text-dark');
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
