@@ -161,71 +161,6 @@
       cursor: pointer;
       transition: background-color 0.15s ease;
     }
-    /* Estilos do Modal de Tags Rápidas */
-    #predefinedTagsList {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      max-height: 250px;
-      overflow-y: auto;
-      border-radius: 6px;
-    }
-
-    #predefinedTagsList li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 10px;
-      border-bottom: 1px solid #eee;
-      gap: 10px;
-    }
-
-    #predefinedTagsList li:last-child {
-      border-bottom: none;
-    }
-
-    #addTagForm {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    #addTagForm input[type="text"] {
-      flex-grow: 1;
-      padding: 6px 10px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-
-    #addTagForm input[type="color"] {
-      height: 36px;
-      width: 45px;
-      border-radius: 4px;
-      border: 1px solid #ccc;
-      padding: 2px;
-      cursor: pointer;
-    }
-
-    #addTagBtn {
-      background: #198754;
-      color: #fff;
-      border: none;
-      padding: 6px 14px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    #addTagBtn:hover {
-      background: #157347;
-    }
-
-    #btnOpenQuickTags {
-      position: fixed;
-      top: 15px;
-      right: 20px;
-      z-index: 1020;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-    }
   </style>
 </head>
 <body>
@@ -410,46 +345,29 @@
       </div>
     </div>
   </div>
-<!-- Botão Flutuante para Abrir Tags Rápidas -->
-  <button type="button" id="btnOpenQuickTags" class="btn btn-light btn-sm fw-semibold d-flex align-items-center gap-2 d-none" data-bs-toggle="modal" data-bs-target="#quickTagsModal">
-    <i class="fa-solid fa-tags text-primary"></i> Tags Rápidas
-  </button>
 
-  <!-- Modal Tags Rápidas -->
-  <div class="modal fade" id="quickTagsModal" tabindex="-1" aria-labelledby="quickTagsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content bg-white text-dark" style="white-space: normal;">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold" id="quickTagsModalLabel">
-            <i class="fa-solid fa-tags text-primary me-2"></i>Tags Rápidas
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-        </div>
-        <div class="modal-body">
-          <form id="addTagForm">
-            <input type="text" id="newTagName" class="bg-white text-dark" placeholder="Nome da Tag">
-            <input type="color" id="newTagColor" class="bg-white text-dark" value="#0d6efd">
-            <button type="button" id="addTagBtn" title="Adicionar Tag"><i class="fa fa-plus"></i></button>
-          </form>
-
-          <ul id="predefinedTagsList" class="bg-white text-dark border"></ul>
-          <p id="noTagsMessage" style="font-size:13px;color:#777;text-align:center;display:none;margin-top:10px;">
-            Nenhuma tag rápida definida.
-          </p>
-
-          <div class="text-center pt-3">
-            <a href="tags-order.html" target="_blank" class="text-decoration-none fw-medium" title="Alterar Ordem das Tags">
-              <i class="fa-solid fa-arrow-down-up-across-line me-1"></i> Alterar Ordem das Tags
-            </a>
-          </div>
-        </div>
+<!-- Modal Tags -->
+<div class="modal fade" id="quickTagsModal" tabindex="-1" aria-labelledby="quickTagsModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+    <div class="modal-content bg-light text-dark border shadow" style="white-space: normal; border-radius: 12px;">
+      <div class="modal-header bg-light text-dark border-bottom">
+        <h5 class="modal-title fw-bold fs-6 m-0" id="quickTagsModalLabel">
+          <i class="fa-solid fa-tags text-primary me-2"></i>Tags Rápidas
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body bg-light text-dark p-3" id="kanbanQuickTagsContainer">
+        <!-- Injetado automaticamente pelo quick-tags-manager.js -->
       </div>
     </div>
   </div>
+</div>
 
   <script src="theme.js"></script>
   <script src="js/Sortable.min.js"></script>
   <script src="js/bootstrap.min.js"></script>
+  
+  <script src="quick-tags-manager.js"></script>
   <script src="kanban.js"></script>
   <script src="js/sweetalert2.min.js"></script>
   <script src="listTags.js"></script>

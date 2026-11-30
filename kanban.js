@@ -1895,191 +1895,22 @@ function enableAutoRefresh() {
 }
 }
 
-// =========================================================================
-// GERENCIAMENTO DO MODAL DE TAGS RÁPIDAS NO KANBAN
-// =========================================================================
 
-function escapeHtmlTag(str) {
-  return String(str || '').replace(/[&<>"'/]/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '/': '&#47;'
-  }[c]));
-}
 
-async function loadQuickTagsModal() {
-  const data = await getStorageData();
-  renderQuickTagsList(data.predefinedTags || []);
-}
-
-function renderQuickTagsList(tags) {
-  const list = document.getElementById('predefinedTagsList');
-  const noTagsMsg = document.getElementById('noTagsMessage');
-  if (!list) return;
-
-  list.innerHTML = '';
-
-  if (!tags || tags.length === 0) {
-    if (noTagsMsg) noTagsMsg.style.display = 'block';
-    list.style.display = 'none';
-    return;
+// Inicializa o componente unificado no modal do Kanban
+const kanbanTagsManager = initQuickTagsManager('kanbanQuickTagsContainer', {
+  maxHeight: '360px',
+  onUpdate: async () => {
+    await init(); // Recarrega colunas e guia lateral do Kanban imediatamente
   }
-
-  if (noTagsMsg) noTagsMsg.style.display = 'none';
-  list.style.display = 'block';
-
-  const sortedTags = sortPredefinedTags(tags);
-
-  sortedTags.forEach(tag => {
-    if (typeof tag.showOnBoard !== 'boolean') tag.showOnBoard = true;
-    if (typeof tag.showInAdvancedMenu !== 'boolean') tag.showInAdvancedMenu = true;
-
-    const li = document.createElement('li');
-
-    // Nome + Bolinha de cor
-    const nameColorDiv = document.createElement('div');
-    nameColorDiv.style.cssText = 'display: flex; align-items: center; gap: 10px; flex-grow: 1; overflow: hidden;';
-
-    const colorSpan = document.createElement('span');
-    colorSpan.style.cssText = `
-      background-color: ${escapeHtmlTag(tag.color)};
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 1px solid #ccc;
-      flex-shrink: 0;
-    `;
-
-    const nameSpan = document.createElement('span');
-    nameSpan.textContent = tag.name;
-    nameSpan.style.cssText = 'font-weight: bold; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;';
-
-    nameColorDiv.appendChild(colorSpan);
-    nameColorDiv.appendChild(nameSpan);
-
-    // Checkboxes (Board e Menu)
-    const optionsDiv = document.createElement('div');
-    optionsDiv.style.cssText = 'display: flex; gap: 12px; align-items: center; flex-shrink: 0;';
-
-    const boardLabel = document.createElement('label');
-    boardLabel.style.cssText = 'display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer; margin:0;';
-    const boardCheckbox = document.createElement('input');
-    boardCheckbox.type = 'checkbox';
-    boardCheckbox.checked = tag.showOnBoard;
-    boardCheckbox.addEventListener('change', e => toggleQuickTagOption(tag.name, 'showOnBoard', e.target.checked));
-    boardLabel.appendChild(boardCheckbox);
-    boardLabel.appendChild(document.createTextNode('Board'));
-
-    const menuLabel = document.createElement('label');
-    menuLabel.style.cssText = 'display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer; margin:0;';
-    const menuCheckbox = document.createElement('input');
-    menuCheckbox.type = 'checkbox';
-    menuCheckbox.checked = tag.showInAdvancedMenu;
-    menuCheckbox.addEventListener('change', e => toggleQuickTagOption(tag.name, 'showInAdvancedMenu', e.target.checked));
-    menuLabel.appendChild(menuCheckbox);
-    menuLabel.appendChild(document.createTextNode('Menu'));
-
-    optionsDiv.appendChild(boardLabel);
-    optionsDiv.appendChild(menuLabel);
-
-    // Botão Remover
-    const removeBtn = document.createElement('button');
-    removeBtn.innerHTML = '<i class="fa fa-trash"></i>';
-    removeBtn.className = 'btn btn-danger btn-sm';
-    removeBtn.style.cssText = 'padding: 4px 8px; font-size: 12px; flex-shrink: 0;';
-    removeBtn.addEventListener('click', () => removeQuickTag(tag.name));
-
-    li.appendChild(nameColorDiv);
-    li.appendChild(optionsDiv);
-    li.appendChild(removeBtn);
-    list.appendChild(li);
-  });
-}
-
-async function addQuickTag() {
-  const nameInput = document.getElementById('newTagName');
-  const colorInput = document.getElementById('newTagColor');
-  const name = nameInput.value.trim();
-  const color = colorInput.value;
-
-  if (!name) {
-    Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: 'Digite o nome da tag.', showConfirmButton: false, timer: 2500 });
-    nameInput.focus();
-    return;
-  }
-
-  const data = await getStorageData();
-  const predefinedTags = data.predefinedTags || [];
-
-  if (predefinedTags.some(t => t.name.toLowerCase() === name.toLowerCase())) {
-    Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: `A tag "${name}" já existe.`, showConfirmButton: false, timer: 2500 });
-    return;
-  }
-
-  predefinedTags.push({
-    name,
-    color,
-    showOnBoard: true,
-    showInAdvancedMenu: true
-  });
-
-  await setStorageData({ predefinedTags });
-
-  nameInput.value = '';
-  colorInput.value = '#0d6efd';
-  renderQuickTagsList(predefinedTags);
-  await init(); // Atualiza os quadros do Kanban imediatamente
-
-  Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Tag "${name}" adicionada!`, showConfirmButton: false, timer: 2000 });
-}
-
-async function toggleQuickTagOption(tagName, key, value) {
-  const data = await getStorageData();
-  const predefinedTags = data.predefinedTags || [];
-  const tag = predefinedTags.find(t => t.name === tagName);
-  if (!tag) return;
-
-  tag[key] = value;
-  await setStorageData({ predefinedTags });
-
-  if (key === 'showOnBoard') {
-    await init(); // Atualiza as colunas visíveis no Kanban
-  }
-}
-
-async function removeQuickTag(tagName) {
-  const confirm = await Swal.fire({
-    title: 'Confirmar Exclusão',
-    text: `Deseja remover a tag "${tagName}"?`,
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#d33',
-    cancelButtonColor: '#6c757d',
-    confirmButtonText: 'Sim, remover',
-    cancelButtonText: 'Cancelar'
-  });
-
-  if (!confirm.isConfirmed) return;
-
-  const data = await getStorageData();
-  const predefinedTags = (data.predefinedTags || []).filter(t => t.name !== tagName);
-
-  await setStorageData({ predefinedTags });
-  renderQuickTagsList(predefinedTags);
-  await init(); // Atualiza o Kanban caso fosse um board
-
-  Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Tag removida.', showConfirmButton: false, timer: 2000 });
-}
-
-// Eventos do Modal de Tags Rápidas
-document.getElementById('addTagBtn')?.addEventListener('click', addQuickTag);
-
-document.getElementById('addTagForm')?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  addQuickTag();
 });
 
 document.getElementById('quickTagsModal')?.addEventListener('show.bs.modal', () => {
-  loadQuickTagsModal();
+  kanbanTagsManager?.reload();
 });
+
+
+
 
 
 

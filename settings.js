@@ -106,7 +106,7 @@ function loadSettings() {
         document.getElementById('darkMode').checked = settings.darkMode;
         document.getElementById('showBoard').checked = settings.showBoard;
 
-          const isDark = document.getElementById('darkMode').checked;
+        const isDark = document.getElementById('darkMode').checked;
 
         // Define o ícone inicial correto
         if (isDark) {
@@ -125,7 +125,7 @@ function loadSettings() {
 
 // 2. Salva uma única configuração
 function saveSetting(key, value) {
-    
+
     chrome.storage.local.get('userSettings', (data) => {
         const currentSettings = data.userSettings || {};
         currentSettings[key] = value;
@@ -148,241 +148,6 @@ function saveSetting(key, value) {
     });
 }
 
-
-// --- GERENCIAMENTO DE TAGS PRÉ-DEFINIDAS ---
-
-// Carrega as tags e renderiza na lista
-function loadPredefinedTags() {
-    chrome.storage.local.get(PREDEFINED_TAGS_KEY, (data) => {
-        const predefinedTags = data[PREDEFINED_TAGS_KEY] || [];
-        updatePredefinedTagsDisplay(predefinedTags);
-    });
-}
-
-// Salva o array de tags
-function savePredefinedTags(tags, callback) {
-    chrome.storage.local.set({
-        [PREDEFINED_TAGS_KEY]: tags
-    }, () => {
-        // Notifica o popup e o content script para atualizar as listas
-        chrome.runtime.sendMessage({
-            action: 'predefinedTagsUpdated'
-        }).catch(e => console.log('Erro ao notificar update:', e));
-
-        chrome.tabs.query({}, (tabs) => {
-            tabs.forEach(tab => {
-                if (tab.id) {
-                    chrome.tabs.sendMessage(tab.id, {
-                        action: 'settingsUpdated'
-                    }).catch(() => {
-                    /* Ignora erro */ });
-                    }
-                });
-        });
-
-        if (callback) callback();
-    });
-}
-
-// Adiciona uma nova tag
-function addTag() {
-    const nameInput = document.getElementById('newTagName');
-    const colorInput = document.getElementById('newTagColor');
-
-    const name = nameInput.value.trim();
-    const color = colorInput.value;
-
-    if (!name || !color) {
-        // alert('O nome da tag não pode ser vazio.');
-        showToast('warning', 'O nome da tag não pode ser vazio.');
-        nameInput.focus();
-        return;
-    }
-
-    chrome.storage.local.get(PREDEFINED_TAGS_KEY, (data) => {
-        const predefinedTags = data[PREDEFINED_TAGS_KEY] || [];
-
-        // Evita duplicatas pelo nome
-        if (predefinedTags.some(tag => tag.name.toLowerCase() === name.toLowerCase())) {
-            // alert(`A tag "${name}" já existe.`);
-            showToast('warning', `A tag "${name}" já existe.`);
-            return;
-        }
-
-        predefinedTags.push({
-            name: name,
-            color: color,
-            showOnBoard: true,          // default
-            showInAdvancedMenu: true    // default
-        });
-        savePredefinedTags(predefinedTags, () => {
-            nameInput.value = ''; // Limpa o input
-            colorInput.value = '#0d6efd'; // Reseta a cor (opcional)
-            updatePredefinedTagsDisplay(predefinedTags);
-        });
-        // alert(`Tag "${name}" adicionada com sucesso!`);
-        showToast('success', `Tag "${name}" adicionada com sucesso!`);
-
-    });
-}
-
-// Remove uma tag
-
-
-// Remove uma tag
-function removeTag(tagName) {
-
-    /*
-    if (!confirm(`Tem certeza que deseja remover a tag "${tagName}"?`)) {
-        return;
-    }
-    */
-    showConfirmation(
-        'Confirmar Exclusão',
-    `Tem certeza que deseja deletar a tag rápida? Esta ação não afetará tags já aplicadas a processos.`,
-    'Sim, Deletar Tag'
-    ).then(isConfirmed => {
-        if (!isConfirmed) {
-            return;
-        }
-        chrome.storage.local.get(PREDEFINED_TAGS_KEY, (data) => {
-            let predefinedTags = data[PREDEFINED_TAGS_KEY] || [];
-
-            // Filtra para remover a tag
-            predefinedTags = predefinedTags.filter(tag => tag.name !== tagName);
-
-            savePredefinedTags(predefinedTags, () => {
-                updatePredefinedTagsDisplay(predefinedTags);
-            });
-            showToast('info', `Tag deletada com sucesso.`);
-        });
-    });
-}
-
-function togglePredefinedTagConfig(tagName, key, value) {
-    chrome.storage.local.get('predefinedTags', data => {
-        const tags = data.predefinedTags || [];
-
-        const tag = tags.find(t => t.name === tagName);
-        if (!tag) return;
-
-        tag[key] = value;
-
-        chrome.storage.local.set({ predefinedTags: tags });
-    });
-}
-
-function sortPredefinedTags(tags) {
-  return [...tags].sort((a, b) => {
-    const orderA = typeof a.order === 'number' ? a.order : 999;
-    const orderB = typeof b.order === 'number' ? b.order : 999;
-    return orderA - orderB;
-});
-}
-
-
-// Renderiza a lista de tags
-function updatePredefinedTagsDisplay(tags) {
-    const list = document.getElementById('predefinedTagsList');
-    list.innerHTML = '';
-
-    if (tags.length === 0) {
-        list.innerHTML = '<p class="note">Nenhuma Tag Rápida cadastrada. Use o formulário acima para adicionar.</p>';
-        return;
-    }
-
-    tags = sortPredefinedTags(tags);
-    tags.forEach(tag => {
-
-        if (typeof tag.showOnBoard !== 'boolean') tag.showOnBoard = true;
-        if (typeof tag.showInAdvancedMenu !== 'boolean') tag.showInAdvancedMenu = true;
-
-        const li = document.createElement('li');
-        // AJUSTE: Padding lateral de 12px para não encostar na borda
-        li.style.cssText = `
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 12px; 
-            border-bottom: 1px solid #eee;
-            gap: 10px;
-        `;
-
-        // === Nome + cor ===
-        const nameColorDiv = document.createElement('div');
-        // AJUSTE: overflow hidden para nomes muito longos
-        nameColorDiv.style.cssText = 'display: flex; align-items: center; gap: 10px; flex-grow: 1; overflow: hidden;';
-
-        const colorSpan = document.createElement('span');
-        // AJUSTE: flex-shrink: 0 impede que a bolinha seja esmagada
-        colorSpan.style.cssText = `
-            background-color: ${escapeHtml(tag.color)};
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            border: 1px solid #ccc;
-            flex-shrink: 0; 
-        `;
-
-        const nameSpan = document.createElement('span');
-        nameSpan.textContent = escapeHtml(tag.name);
-        nameSpan.style.fontWeight = 'bold';
-        nameSpan.style.fontSize = '13px';
-        nameSpan.style.whiteSpace = 'nowrap';
-        nameSpan.style.overflow = 'hidden';
-        nameSpan.style.textOverflow = 'ellipsis'; // Adiciona "..." se o nome for gigante
-
-        nameColorDiv.appendChild(colorSpan);
-        nameColorDiv.appendChild(nameSpan);
-
-        // === Checkboxes ===
-        const optionsDiv = document.createElement('div');
-        optionsDiv.style.cssText = 'display: flex; gap: 12px; align-items: center; flex-shrink: 0;';
-
-        const boardLabel = document.createElement('label');
-        boardLabel.style.cssText = 'display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;';
-        const boardCheckbox = document.createElement('input');
-        boardCheckbox.type = 'checkbox';
-        boardCheckbox.checked = tag.showOnBoard;
-        boardCheckbox.addEventListener('change', e => togglePredefinedTagConfig(tag.name, 'showOnBoard', e.target.checked));
-        boardLabel.appendChild(boardCheckbox);
-        boardLabel.appendChild(document.createTextNode('Board'));
-
-        const menuLabel = document.createElement('label');
-        menuLabel.style.cssText = 'display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer;';
-        const menuCheckbox = document.createElement('input');
-        menuCheckbox.type = 'checkbox';
-        menuCheckbox.checked = tag.showInAdvancedMenu;
-        menuCheckbox.addEventListener('change', e => togglePredefinedTagConfig(tag.name, 'showInAdvancedMenu', e.target.checked));
-        menuLabel.appendChild(menuCheckbox);
-        menuLabel.appendChild(document.createTextNode('Menu'));
-
-        optionsDiv.appendChild(boardLabel);
-        optionsDiv.appendChild(menuLabel);
-
-        // === Botão remover ===
-        const removeBtn = document.createElement('button');
-        removeBtn.innerHTML = '<i class="fa fa-trash"></i>';
-        removeBtn.classList.add('bg-danger');
-        removeBtn.style.cssText = `
-            padding: 5px 8px;
-            border-radius: 4px;
-            border: none;
-            color: white;
-            cursor: pointer;
-            font-size: 12px;
-            flex-shrink: 0;
-        `;
-        removeBtn.addEventListener('click', () => removeTag(tag.name));
-
-        li.appendChild(nameColorDiv);
-        li.appendChild(optionsDiv);
-        li.appendChild(removeBtn);
-        list.appendChild(li);
-    });
-
-    chrome.storage.local.set({ predefinedTags: tags });
-}
 
 
 // Funções de UI
@@ -520,7 +285,7 @@ function importTags(file) {
             }
 
             // Atualiza a interface e notifica os content scripts abertos (mantido igual ao seu código)
-            if (typeof loadPredefinedTags === 'function') loadPredefinedTags();
+            settingsTagsManager?.reload();
             if (typeof loadSettings === 'function') loadSettings();
 
             chrome.runtime.sendMessage({ action: 'predefinedTagsUpdated' }).catch(() => {});
@@ -536,8 +301,8 @@ function importTags(file) {
             const processCount = Object.keys(localDataToSave.processTags || {}).length;
             const predefinedCount = (localDataToSave.predefinedTags || []).length;
             const totalKeysImported = isV3
-                ? Object.values(importedData.data).reduce((acc, obj) => acc + Object.keys(obj || {}).length, 0)
-                : Object.keys(localDataToSave).length;
+            ? Object.values(importedData.data).reduce((acc, obj) => acc + Object.keys(obj || {}).length, 0)
+            : Object.keys(localDataToSave).length;
 
             if (importMessage) {
                 importMessage.innerHTML = `Sucesso! <b>${totalKeysImported}</b> blocos de dados restaurados.<br>Tags Rápidas: ${predefinedCount} | Processos: ${processCount}.`;
@@ -628,22 +393,31 @@ function verificarAtualizacaoDiaria(localVersion, infoEl) {
         }
 
         // Se houver uma versão no GitHub e ela for maior que a local, substitui o texto pelo botão
-       if (latestVersion && isNewerVersion(localVersion, latestVersion)) {
+        if (latestVersion && isNewerVersion(localVersion, latestVersion)) {
             // Rota direta para baixar o ZIP da branch principal (main ou master)
             const zipDownloadUrl = `https://github.com/${repo}/archive/refs/heads/main.zip`;
 
             infoEl.innerHTML = `Versão ${localVersion} • 
                 <a href="${zipDownloadUrl}" class="btn btn-sm btn-success text-white px-2 py-0 ms-1" style="font-size: 0.85rem; text-decoration: none;">
                     <i class="fa fa-file-zipper"></i> Baixar Atualização v${latestVersion}
-                </a>`;
-        }
-    });
+        </a>`;
+    }
+});
 }
 
 
 
 // Registra o evento do botão de busca (Deve ficar dentro do seu DOMContentLoaded atual)
+let settingsTagsManager = null;
+
 document.addEventListener('DOMContentLoaded', () => {
+    loadSettings();
+
+    settingsTagsManager = initQuickTagsManager('settingsQuickTagsContainer', {
+        maxHeight: '240px'
+    });
+
+
     // ... seus outros listeners ...
     const btnFetch = document.getElementById('btnFetchCommits');
     if (btnFetch) {
@@ -671,9 +445,11 @@ const manifest = chrome.runtime.getManifest();
 
 document.addEventListener('DOMContentLoaded', () => {
     loadSettings();
-    loadPredefinedTags();
 
-  const infoEl = document.getElementById("extInfo");
+    const settingsTagsManager = initQuickTagsManager('settingsQuickTagsContainer', {
+      maxHeight: '240px'
+  });
+    const infoEl = document.getElementById("extInfo");
     if (infoEl) {
         verificarAtualizacaoDiaria(manifest.version, infoEl);
     }
@@ -702,35 +478,33 @@ document.addEventListener('DOMContentLoaded', () => {
         saveSetting('showBoard', e.target.checked);
     });
 
-document.getElementById('darkMode').addEventListener('change', (e) => {
-    const isDark = e.target.checked;
-    const themeIcon = document.getElementById('themeIcon');
-    const themeText = document.getElementById('themeText');
+    document.getElementById('darkMode').addEventListener('change', (e) => {
+        const isDark = e.target.checked;
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
 
     // 1. Atualiza o Texto e o Ícone
-    if (isDark) {
-        themeText.textContent = 'Modo Escuro';
-        themeIcon.className = 'fa-regular fa-moon text-dark';
-    } else {
-        themeText.textContent = 'Modo Claro';
-        themeIcon.className = 'fa-regular fa-sun text-dark';
-    }
+        if (isDark) {
+            themeText.textContent = 'Modo Escuro';
+            themeIcon.className = 'fa-regular fa-moon text-dark';
+        } else {
+            themeText.textContent = 'Modo Claro';
+            themeIcon.className = 'fa-regular fa-sun text-dark';
+        }
 
     // 2. Salva nas configurações gerais
-    saveSetting('darkMode', isDark);
+        saveSetting('darkMode', isDark);
 
     // 3. Salva para o theme.js
-    chrome.storage.local.set({ customTheme: { isDark: isDark } });
+        chrome.storage.local.set({ customTheme: { isDark: isDark } });
 
     // 4. Notifica a troca imediata
-    chrome.runtime.sendMessage({
-        action: 'toggleTheme',
-        darkMode: isDark
+        chrome.runtime.sendMessage({
+            action: 'toggleTheme',
+            darkMode: isDark
+        });
     });
-});
 
-    // Listener para o botão Adicionar Tag
-    document.getElementById('addTagBtn').addEventListener('click', addTag);
 
     // Listener para o menu collapsible (Tags)
     const tagsHeader = document.getElementById('tagsManagerHeader');

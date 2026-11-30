@@ -16,7 +16,7 @@
                   color: #333;
                   margin: 0;
                   padding: 0;
-                  min-width: 400px;
+                  width: 465px;       /* Largura fixa desejada (máximo suportado pelo Chrome: ~800px) */
                 }
 
                 header nav a:hover {
@@ -244,114 +244,98 @@
                 </div>
 
                 <div id="collapseTags" class="collapse" aria-labelledby="headingTags">
-                  <div class="card-body gap-1 " style="padding: 0;">
-
-                    <form id="addTagForm" >
-                      <input type="text" id="newTagName" class='bg-white text-dark' placeholder="Nome da Tag">
-                      <input type="color" id="newTagColor" class='bg-white text-dark' value="#0d6efd">
-                      <button type="button" id="addTagBtn" ><i class="fa fa-plus"></i></button>
-                    </form>
-
-                    <ul id="predefinedTagsList" class='bg-white text-dark'></ul>
-                    <p id="noTagsMessage" style="font-size:13px;color:#777;text-align:center;display:none;">Nenhuma tag rápida definida.</p>
-
-                    <div class='text-center pt-2'>
-                      <a href="tags-order.html" target="_blank" class="text-black" data-toggle="tooltip" data-placement="top" title="Tags - Order"
-                      >
-                    </i> Alterar Ordem das Tags<span class="btn-text">Tags - Order</span>
-                  </a>
+                  <div class="card-body bg-light text-dark rounded" id="settingsQuickTagsContainer">
+                    <!-- Injetado automaticamente pelo quick-tags-manager.js -->
+                  </div>
+                  <p id="importMessage" class="note" style="display:none;"></p>
                 </div>
 
-                <p id="importMessage" class="note" style="margin-top:8px;display:none;"></p>
-
               </div>
+              <div class="card mb-3 d-none">
+                <h4><i class="fa fa-arrows-alt me-2"></i>Posicionamento das Etiquetas</h4>
 
-            </div>
-          </div>
-          <div class="card mb-3 d-none">
-            <h4><i class="fa fa-arrows-alt me-2"></i>Posicionamento das Etiquetas</h4>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <span class="fw-bold d-block">Modo de Inserção</span>
+                    <small class="text-muted">Personalizado</small>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="tagPosition">
+                    <span class="slider round"></span>
+                  </label>
+                </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <div>
-                <span class="fw-bold d-block">Modo de Inserção</span>
-                <small class="text-muted">Personalizado</small>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div>
+                    <span class="fw-bold d-block">Posição Vertical</span>
+                    <small class="text-muted">Em baixo do card</small>
+                  </div>
+                  <label class="switch ">
+                    <input type="checkbox" id="tagPositionV">
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <span class="fw-bold d-block">Alinhamento Horizontal</span>
+                    <small class="text-muted">Alinhado a Direita</small>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="tagPositionH">
+                    <span class="slider round"></span>
+                  </label>
+                </div>
               </div>
-              <label class="switch">
-                <input type="checkbox" id="tagPosition">
-                <span class="slider round"></span>
-              </label>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <div>
-                <span class="fw-bold d-block">Posição Vertical</span>
-                <small class="text-muted">Em baixo do card</small>
-              </div>
-              <label class="switch ">
-                <input type="checkbox" id="tagPositionV">
-                <span class="slider round"></span>
-              </label>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center">
-              <div>
-                <span class="fw-bold d-block">Alinhamento Horizontal</span>
-                <small class="text-muted">Alinhado a Direita</small>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="tagPositionH">
-                <span class="slider round"></span>
-              </label>
-            </div>
-          </div>
-          <nav class="">
-            <div class="d-flex justify-content-center gap-1 flex-wrap">
+              <nav class="">
+                <div class="d-flex justify-content-center gap-1 flex-wrap">
 
 
 
 
-              <a href="kanban.html" target="_blank" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Kanban"
+                  <a href="kanban.html" target="_blank" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Kanban"
+                  style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
+                  <i class="fa fa-table-columns me-1"></i> <span class="btn-text">Kanban</span>
+                </a>
+
+                <a href="https://assinadordigitalexterno.praiagrande.sp.gov.br/" target="_blank" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Assinador Digital"
+                style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
+                <i class="fa-solid fa-cloud-arrow-up me-1"></i> <span class="btn-text">Assinador Digital</span>
+              </a>
+
+              <a href="lista_assinador.html" target="_blank" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Lista Assinador Digital"
               style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
-              <i class="fa fa-table-columns me-1"></i> <span class="btn-text">Kanban</span>
+              <i class="fa-solid fa-signature me-1"></i> <span class="btn-text">Lista Assinador Digital/span>
+              </a>
+
+              <a href="tools.html" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Ferramentas"
+              style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
+              <i class="fa-solid fa-tools me-1" aria-hidden="true"></i> <span class="btn-text">Ferramentas</span>
             </a>
 
-            <a href="https://assinadordigitalexterno.praiagrande.sp.gov.br/" target="_blank" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Assinador Digital"
+
+            <a href="calendario/calendario.html" target="_blank" class="btn btn-sm text-black px-3 d-none" data-toggle="tooltip" data-placement="top" title="Calendário"
             style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
-            <i class="fa-solid fa-cloud-arrow-up me-1"></i> <span class="btn-text">Assinador Digital</span>
+            <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i> <span class="btn-text">Calendário</span>
           </a>
 
-          <a href="lista_assinador.html" target="_blank" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Lista Assinador Digital"
+          <a href="tags-order.html" target="_blank" class="btn btn-sm text-black px-3 d-none" data-toggle="tooltip" data-placement="top" title="Tags - Order"
           style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
-          <i class="fa-solid fa-signature me-1"></i> <span class="btn-text">Lista Assinador Digital/span>
-          </a>
-
-          <a href="tools.html" class="btn btn-sm text-black px-3" data-toggle="tooltip" data-placement="top" title="Ferramentas"
-          style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
-          <i class="fa-solid fa-tools me-1" aria-hidden="true"></i> <span class="btn-text">Ferramentas</span>
+          <i class="fa fa-bookmark me-1"></i> <span class="btn-text">Tags - Order</span>
         </a>
 
 
-        <a href="calendario/calendario.html" target="_blank" class="btn btn-sm text-black px-3 d-none" data-toggle="tooltip" data-placement="top" title="Calendário"
+        <a href="pages/tags.html" target="_blank" class="btn btn-sm text-black px-3 d-none" data-toggle="tooltip" data-placement="top" title="Tags - List"
         style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
-        <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i> <span class="btn-text">Calendário</span>
+        <i class="fa fa-bookmark me-1"></i> <span class="btn-text">Tags - List</span>
       </a>
 
-      <a href="tags-order.html" target="_blank" class="btn btn-sm text-black px-3 d-none" data-toggle="tooltip" data-placement="top" title="Tags - Order"
-      style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
-      <i class="fa fa-bookmark me-1"></i> <span class="btn-text">Tags - Order</span>
-    </a>
 
 
-    <a href="pages/tags.html" target="_blank" class="btn btn-sm text-black px-3 d-none" data-toggle="tooltip" data-placement="top" title="Tags - List"
-    style="background: rgba(255,255,255,0.1); border-radius: 6px; border-color: #000;">
-    <i class="fa fa-bookmark me-1"></i> <span class="btn-text">Tags - List</span>
-  </a>
-
-
+    </div>
+  </nav>
 
 </div>
-</nav>
-
 
 </div>
 
@@ -362,5 +346,6 @@
 <script src="backup-manager.js"></script>
 <script src="theme.js"></script>
 <script src="js/bootstrap.min.js"></script>
+<script src="quick-tags-manager.js"></script>
 </body>
 </html>

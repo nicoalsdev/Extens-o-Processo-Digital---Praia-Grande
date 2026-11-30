@@ -1084,6 +1084,15 @@ span:not([class*="tag"]):not([class*="tags"]):not([class*="badge"]) {
         /* Setas do Popover */
         .bs-popover-auto[data-popper-placement^=top] > .popover-arrow::after { border-top-color: ${isDark ? '#2d2d2d' : '#fff'} !important; }
         .bs-popover-auto[data-popper-placement^=bottom] > .popover-arrow::after { border-bottom-color: ${isDark ? '#2d2d2d' : '#fff'} !important; }
+
+
+
+            .qtm-pill span{
+            background-color: #1e1e1e !important;
+            }
+            
+
+
 /* Ajustes para Modo Escuro */
             ${isDark ? `
 
