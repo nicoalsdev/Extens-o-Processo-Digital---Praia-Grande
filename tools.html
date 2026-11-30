@@ -2,404 +2,395 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Configurações da Extensão</title>
+  <title>Ferramentas & Links</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
   <link rel="stylesheet" href="css/sweetalert2.min.css">
-
   <link href="css/bootstrap.min.css" rel="stylesheet">
   <style>
     body {
-      font-family: "Segoe UI", Arial, sans-serif;
-      background: #f5f6fa;
-      color: #333;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       margin: 0;
       padding: 0;
       min-width: 465px;
     }
 
-    header nav a:hover {
-      background: rgba(255,255,255,0.35) !important;
-    }
-
-
-    .container {
-      padding: 18px;
-    }
-
-    .card {
-      background: #fff;
-      border-radius: 8px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-      margin-bottom: 20px;
-      padding: 16px;
-    }
-
-    .card h4 {
-      margin: 0 0 12px 0;
-      font-size: 15px;
-      color: #1976d2;
-      padding-bottom: 6px;
-    }
-
-    .setting-item {
+    /* Cabeçalho com o tamanho padrão original */
+    .top-header {
+      position: relative;
+      padding: 20px 16px; /* Restaura a altura original (py-1 + container 16px) */
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
-      margin: 8px 0;
     }
 
-    .setting-label {
+    .top-header h3 {
+      margin: 0;
+      font-size: calc(1.3rem + .6vw); /* Tamanho padrão do h3 do Bootstrap */
+      font-weight: 500;
+      line-height: 1.2;
+    }
+
+    .header-action {
+      position: absolute;
+      right: 16px;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 18px;
+      text-decoration: none;
+      transition: color 0.2s, transform 0.2s;
+    }
+
+    .header-action:hover {
+      color: #ffffff;
+      transform: rotate(30deg);
+    }
+
+    .main-container {
+      padding: 14px 16px;
+    }
+
+    /* Títulos de Seção */
+    .section-heading {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 10px 0;
+      letter-spacing: 0.2px;
+    }
+
+    .section-divider-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      margin: 16px 0 10px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* 1. Principais Ferramentas (Destaque) */
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .featured-item {
+      border-radius: 12px;
+      padding: 14px 8px;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .featured-item:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
+    }
+
+    .featured-item i {
+      font-size: 20px;
+    }
+
+    .featured-item .app-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Cores de destaque dos 3 botões principais */
+    .btn-pncp {
+      background: linear-gradient(135deg, #0d6efd, #0056d6);
+    }
+    .btn-tabela {
+      background: linear-gradient(135deg, #2575b8, #1c5c94);
+    }
+    .btn-quadro {
+      background: linear-gradient(135deg, #198754, #146c43);
+    }
+
+    /* 2. Outras Ferramentas (Acesso Rápido Horizontal) */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .quick-item {
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .quick-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .quick-item i {
       font-size: 14px;
     }
 
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 45px;
-      height: 25px;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: #ccc;
-      transition: .4s;
-      border-radius: 25px;
-    }
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 17px;
-      width: 17px;
-      left: 4px;
-      bottom: 4px;
-      background-color: white;
-      transition: .4s;
-      border-radius: 50%;
-    }
-    input:checked + .slider {
-      background-color: #1976d2;
-    }
-    input:checked + .slider:before {
-      transform: translateX(20px);
+    .quick-item .app-name {
+      font-size: 12.5px;
+      font-weight: 500;
     }
 
-    /* Lista de tags */
-    #predefinedTagsList {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      max-height: 180px;
-      overflow-y: auto;
-      border: 0px solid #ddd;
-      border-radius: 6px;
-      background: #fafafa;
-    }
-
-    #predefinedTagsList li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 10px;
-      border-bottom: none;
-    }
-
-    #predefinedTagsList li:last-child {
-      border-bottom: none;
-    }
-
-    #addTagForm {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    #addTagForm input[type="text"] {
-      flex-grow: 1;
-      padding: 6px 8px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-
-    #addTagForm input[type="color"] {
-      height: 34px;
-      width: 45px;
-      border-radius: 4px;
-      border: 1px solid #ccc;
-    }
-
-    #addTagBtn {
-      background: #198754;
-      color: #fff;
-      border: none;
-      padding: 6px 10px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    #addTagBtn:hover { background: #157347; }
-
-    .backup-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .backup-actions button {
-      flex: 1;
-      border: none;
-      border-radius: 4px;
-      padding: 8px 10px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    #exportTagsBtn {
-      background: #1976d2;
-      color: #fff;
-    }
-
-    #importTagsBtn {
-      background: #ffc107;
-      color: #333;
-    }
-
-    footer {
-      text-align: center;
-      font-size: 12px;
-      color: #999;
-      margin-bottom: 10px;
-    }
-
-    .card-header{
-      background-color: #fff;
-    }
-
-
-
-    .container {
-      padding: 16px;
-    }
-
-    .section-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: #1976d2;
-      margin: 16px 0 10px;
-    }
-
-    /* GRID */
+    /* 3. Grid de Sites & Links */
     .app-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
+      gap: 10px;
     }
 
     .app-item {
-      background: #fff;
-      border-radius: 14px;
-      padding: 14px 8px;
+      border-radius: 12px;
+      padding: 12px 6px;
       text-align: center;
       cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
-      transition: all 0.2s ease;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
       text-decoration: none;
-      color: inherit;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
 
     .app-item:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .app-icon {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-icon i {
+      font-size: 19px;
     }
 
     .app-icon img {
-      width: 26px;
-      height: 26px;
-      object-fit: contain; /* Garante que a imagem não distorça */
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
       display: block;
-      margin: 0 auto;
     }
 
-    .app-name {
-      font-size: 12px;
+    .app-item .app-name {
+      font-size: 11px;
       line-height: 1.2;
     }
 
+    /* 4. Barra de Backup (Destaque de Configuração) */
+    .backup-bar {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+    }
+
+    .backup-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      padding: 8px 0 14px 0;
+    }
   </style>
 </head>
-<body>
-  <header class="bg-primary text-white py-1">
-    <div class="container text-center">
+<body class="bg-light text-dark">
 
-
-
-      <h3 class="mt-1 mb-1">Ferramentas & Links</h3>
-
-    </div>
+  <header class="top-header  bg-primary text-white">
+    <h3>Ferramentas & Links</h3>
+    <a href="backup.html" target="_blank" class="header-action" title="Configurações e Backup">
+      <i class="fa-solid fa-gear"></i>
+    </a>
   </header>
 
+  <div class="main-container">
 
-
-  
-
-  <div class="container">
-
-    <!-- Ferramentas -->
-    <div class="app-grid text justify-content-center d-flex align-items-center ">
-
-      <a href="tools/Emails/emails.html" target="_blank" class="app-item w-100">
-        <div class="app-icon"><i class="fa-solid fa-envelope"></i></div>
-        <div class="app-name">Emails</div>
-      </a>
-      <a href="tools/Cota/cota.html" target="_blank" class="app-item w-100">
-        <div class="app-icon"><i class="fa fa-share" aria-hidden="true"></i></div>
-        <div class="app-name">Cota</div>
-      </a>
-      <a href="tools/Formalizador/gerador.html" target="_blank" class="app-item w-100">
-        <div class="app-icon"><i class="far fa-file-word"></i></div>
-        <div class="app-name">Formalizar</div>
-      </a>
-      <a href="tools/Buscador/empresas.html" target="_blank" class="app-item w-100 d-none">
-        <div class="app-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
-        <div class="app-name">Empresas</div>
-      </a>
-
-      <a href="tools/pdf/pdf.html" target="_blank" class="app-item w-100 d-none">
-        <div class="app-icon"><i class="fa-solid fa-file-circle-plus"></i></div>
-        <div class="app-name">Juntar PDF</div>
-      </a>
-
-
-      
-    </div>
-    <div class="app-grid text justify-content-center d-flex align-items-center mt-3">
-
-      <a href="tools/pncp/index.html" target="_blank" class="app-item w-50">
-        <div class="app-icon"> <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i> </div>
+    <!-- 1. Principais Ferramentas -->
+    <div class="section-heading">Principais Ferramentas <span class="text-muted fw-normal">(Destaque)</span></div>
+    <div class="featured-grid">
+      <a href="tools/pncp/index.html" target="_blank" class="featured-item btn-pncp text-white">
+        <i class="fa-solid fa-calendar-check" aria-hidden="true"></i>
         <div class="app-name">PNCP</div>
       </a>
       
-      <a href="tools/Requisição/requisicoes.html" target="_blank" class="app-item w-50">
-        <div class="app-icon"><i class="fa-regular fa-file-lines"></i></div>
+      <a href="tools/Requisição/requisicoes.html" target="_blank" class="featured-item btn-tabela text-white">
+        <i class="fa-solid fa-table"></i>
         <div class="app-name">Tabela</div>
       </a>
-      <a href="tools/extrair/pdf.html" target="_blank" class="app-item w-50">
-        <div class="app-icon"><i class="fa-regular fa-file-lines"></i></div>
+
+      <a href="tools/extrair/pdf.html" target="_blank" class="featured-item btn-quadro text-white">
+        <i class="fa-regular fa-file-lines"></i>
         <div class="app-name">Quadro Resumo</div>
       </a>
     </div>
 
-    <!-- Sites & Links -->
-    <div class="section-title text-center">Sites & Links</div>
+    <!-- 2. Outras Ferramentas -->
+    <div class="section-heading">Outras Ferramentas <span class="text-muted fw-normal">(Acesso rápido)</span></div>
+    <div class="quick-grid">
+      <a href="tools/Emails/emails.html" target="_blank" class="quick-item bg-white text-dark border">
+        <i class="fa-solid fa-envelope text-primary"></i>
+        <div class="app-name">Emails</div>
+      </a>
+
+      <a href="tools/Formalizador/gerador.html" target="_blank" class="quick-item bg-white text-dark border">
+        <i class="fa-regular fa-file-word text-primary"></i>
+        <div class="app-name">Formalizar</div>
+      </a>
+
+      <a href="tools/Cota/cota.html" target="_blank" class="quick-item bg-white text-dark border">
+        <i class="fa fa-share text-primary" aria-hidden="true"></i>
+        <div class="app-name">Cota</div>
+      </a>
+
+      <!-- Ferramentas ocultas preservadas -->
+      <a href="tools/Buscador/empresas.html" target="_blank" class="quick-item bg-white text-dark border d-none">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <div class="app-name">Empresas</div>
+      </a>
+
+      <a href="tools/pdf/pdf.html" target="_blank" class="quick-item bg-white text-dark border d-none">
+        <i class="fa-solid fa-file-circle-plus"></i>
+        <div class="app-name">Juntar PDF</div>
+      </a>
+    </div>
+
+    <!-- 3. Sites & Links -->
+    <div class="section-divider-title text-primary">Sites & Links</div>
     <div class="app-grid">
 
-<a href="calendario/calendario.html" target="_blank" class="app-item">
-        <div class="app-icon"> <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i> </div>
+      <a href="calendario/calendario.html" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><i class="fa-solid fa-calendar" aria-hidden="true"></i></div>
         <div class="app-name">Calendário</div>
       </a>
 
-    <a href="backup.html" target="_blank" class="app-item">
-       <div class="app-icon"><i class="fa fa-database"></i></div>
-      <div class="app-name" >Bakup's</div>
-    </a>
+      <a href="https://www.intra.pg/_layouts/15/start.aspx#/SitePages/PaginaInicial.aspx" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/intra.png" alt="Intra PG"></div>
+        <div class="app-name">Intra PG</div>
+      </a>
 
+      <a href="https://processodigital.praiagrande.sp.gov.br/" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/processo-digital.png" alt="Processo Digital"></div>
+        <div class="app-name">Processo Digital</div>
+      </a>
 
+      <a href="https://plenussistemas.dioenet.com.br/list/praia-grande" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/dom.png" alt="Diário Oficial"></div>
+        <div class="app-name">DOM</div>
+      </a>
 
-    <a href="https://www.intra.pg/_layouts/15/start.aspx#/SitePages/PaginaInicial.aspx" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/intra.png" alt="Intra PG"></div>
-      <div class="app-name">Intra PG</div>
-    </a>
+      <a href="https://assinadordigitalexterno.praiagrande.sp.gov.br/" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><i class="fa-solid fa-file-pen"></i></div>
+        <div class="app-name">Assinador Digital</div>
+      </a>
 
-    <a href="https://processodigital.praiagrande.sp.gov.br/" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/processo-digital.png" alt="Processo Digital"></div>
-      <div class="app-name">Processo Digital</div>
-    </a>
+      <a href="https://tools.pdf24.org/pt/pdf-para-ods" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/pdf24_48.png" alt="PDF to ODS"></div>
+        <div class="app-name">Converter PDF</div>
+      </a>
 
-    <a href="https://plenussistemas.dioenet.com.br/list/praia-grande" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/dom.png" alt="Diário Oficial"></div>
-      <div class="app-name">DOM</div>
-    </a>
+      <a href="http://10.1.0.100:88/home" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/siam.png" alt="SIAM"></div>
+        <div class="app-name">SIAM</div>
+      </a>
 
-    <a href="https://assinadordigitalexterno.praiagrande.sp.gov.br/" target="_blank" class="app-item">
-      <div class="app-icon"><i class="fa-solid fa-file-pen"></i></div>
-      <div class="app-name">Assinador Digital</div>
-    </a>
-    <a href="https://tools.pdf24.org/pt/pdf-para-ods" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/pdf24_48.png" alt="PDF to ODS"></div>
-      <div class="app-name">Converter PDF</div>
-    </a>
+      <a href="https://prefeitura.praiagrande.sp.gov.br/" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/mgc.png" alt="MGC"></div>
+        <div class="app-name">MGC</div>
+      </a>
 
-    <a href="http://10.1.0.100:88/home" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/siam.png" alt="SIAM"></div>
-      <div class="app-name">SIAM</div>
-    </a>
+      <a href="https://sso.tce.sp.gov.br/realms/TCESP/protocol/cas/login?service=https%3A%2F%2Fsso.tce.sp.gov.br%2FPortal%2Fj_spring_cas_security_check" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/audesp.png" alt="AUDESP"></div>
+        <div class="app-name">AUDESP</div>
+      </a>
 
-    <a href="https://prefeitura.praiagrande.sp.gov.br/" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/mgc.png" alt="MGC"></div>
-      <div class="app-name">MGC</div>
-    </a>
+      <a href="https://sat.conam.com.br/" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/conam.png" alt="CONAM"></div>
+        <div class="app-name">SAT CONAM</div>
+      </a>
 
-    <a href="https://sso.tce.sp.gov.br/realms/TCESP/protocol/cas/login?service=https%3A%2F%2Fsso.tce.sp.gov.br%2FPortal%2Fj_spring_cas_security_check" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/audesp.png" alt="AUDESP"></div>
-      <div class="app-name">AUDESP</div>
-    </a>
+      <a href="https://www.praiagrande.sp.gov.br/administracao/menu_licitacao2.asp" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+        <div class="app-name">Consulta Licitações</div>
+      </a>
 
-    <a href="https://sat.conam.com.br/" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/conam.png" alt="CONAM"></div>
-      <div class="app-name">SAT CONAM</div>
-    </a>
+      <a href="https://www2.praiagrande.sp.gov.br/" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/brasao.png" alt="Prefeitura PG"></div>
+        <div class="app-name">Prefeitura PG</div>
+      </a>
 
-    <a href="https://www.praiagrande.sp.gov.br/administracao/menu_licitacao2.asp" target="_blank" class="app-item">
-      <div class="app-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
-      <div class="app-name">Consulta Licitações</div>
-    </a>
+      <a href="https://www.ilovepdf.com/pt" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/lovepdf.png" alt="I Love PDF"></div>
+        <div class="app-name">I Love PDF</div>
+      </a>
 
-    <a href="https://www2.praiagrande.sp.gov.br/" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/brasao.png" alt="CONAM"></div>
-      <div class="app-name">Prefeitura PG</div>
-    </a>
-    <a href="https://www.ilovepdf.com/pt" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/lovepdf.png" alt="I Love PDF"></div>
-      <div class="app-name">I Love PDF</div>
-    </a>
+      <a href="https://smallpdf.com/pt" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/smallpdf.png" alt="Small PDF"></div>
+        <div class="app-name">Smallpdf</div>
+      </a>
 
-    <a href="https://smallpdf.com/pt" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/smallpdf.png" alt="Small PDF"></div>
-      <div class="app-name">Smallpdf</div>
-    </a>
+      <a href="https://pontoeletronico.praiagrande.sp.gov.br/index2.asp" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><i class="fa-regular fa-clock"></i></div>
+        <div class="app-name">Ponto Eletrônico</div>
+      </a>
 
-    <a href="https://pontoeletronico.praiagrande.sp.gov.br/index2.asp" target="_blank" class="app-item">
-      <div class="app-icon"><i class="far fa-clock"></i></div>
-      <div class="app-name">Ponto Eletrônico</div>
-    </a>
+      <a href="https://mail3.praiagrande.sp.gov.br/" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><i class="fa-solid fa-at"></i></div>
+        <div class="app-name">E-mail Institucional</div>
+      </a>
 
-    <a href="https://mail3.praiagrande.sp.gov.br/" target="_blank" class="app-item">
-      <div class="app-icon"><i class="fas fa-at"></i></div>
-      <div class="app-name">E-mail Institucional</div>
-    </a>
+      <a href="https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/cnpjreva_Solicitacao.asp?cnpj=%20" target="_blank" class="app-item bg-white text-dark border">
+        <div class="app-icon"><img src="imgs/cnpj.png" alt="Consulta CNPJ"></div>
+        <div class="app-name">Cartão CNPJ</div>
+      </a>
 
-    <a href="https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/cnpjreva_Solicitacao.asp?cnpj=%20" target="_blank" class="app-item">
-      <div class="app-icon"><img src="imgs/cnpj.png" alt="Consulta CNPJ"></div>
-      <div class="app-name">Cartão CNPJ</div>
-    </a>
+    </div>
 
-
+    <!-- 4. Área de Backup / Configuração -->
+    <div class="backup-bar bg-white text-dark border">
+      <div class="backup-info">
+        <i class="fa-solid fa-database text-primary"></i>
+        <span>Dados e configurações</span>
+      </div>
+      <a href="backup.html" target="_blank" class="btn btn-sm btn-outline-primary">
+        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Backup
+      </a>
+    </div>
 
   </div>
 
-</div>
+  <footer class="text-muted" id="extInfo">Versão 1.0 • ©Gerenciador Processo Digital</footer>
 
-<footer class="text-center text-muted mt-1" id="extInfo" style="font-size: 0.9rem;"r>Versão 1.0 • ©Gerenciador Processo Digital </footer>
-
-<script src="js/sweetalert2.min.js"></script>
-<script src="settings.js"></script>
-
-<script src="theme.js"></script>
-<script src="js/bootstrap.min.js"></script>
+  <script src="js/sweetalert2.min.js"></script>
+  <script src="updater.js"></script>
+  <script src="settings.js"></script>
+  <script src="theme.js"></script>
+  <script src="js/bootstrap.min.js"></script>
 </body>
 </html>
