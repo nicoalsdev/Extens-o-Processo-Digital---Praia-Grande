@@ -3,8 +3,8 @@ const SECRETARIAS_PROIBIDAS = [
     "SEEL", "SEAS", "SEG", "GP", "SEHAB", "SEAD"
 ];
 
-let cacheAnualValidos = [];
-let diasSelecionados = 30;
+let cacheTodosValidos = [];
+let filtroAtual = { tipo: "dias", valor: 30 };
 
 function filtrarDocumentoValido(doc) {
     if (doc.Categoria && String(doc.Categoria).toLowerCase().trim() === "empenho") return false;
@@ -25,29 +25,109 @@ function limparNomeServidor(nomeBruto) {
     return nomeBruto.split(/ - | RF/i)[0].trim();
 }
 
-function renderizarPeriodo(dias) {
-    diasSelecionados = dias;
+function popularSelectAnos() {
+    const selectAno = document.getElementById("selectAno");
+    const anosSet = new Set();
+
+    cacheTodosValidos.forEach(doc => {
+        if (doc.Created) {
+            anosSet.add(new Date(doc.Created).getFullYear());
+        }
+    });
+
+    const anosOrdenados = Array.from(anosSet).sort((a, b) => b - a);
+    const valorAnterior = selectAno.value;
+
+    selectAno.innerHTML = `<option value="">Por ano...</option>` +
+        anosOrdenados.map(ano => `<option value="${ano}">${ano}</option>`).join("");
+
+    if (filtroAtual.tipo === "ano" && anosOrdenados.includes(Number(valorAnterior))) {
+        selectAno.value = valorAnterior;
+    }
+}
+
+function atualizarEstadoVisualFiltros() {
+    const botoes = document.querySelectorAll(".btn-periodo");
+    const selectAno = document.getElementById("selectAno");
+
+    botoes.forEach(b => {
+        b.classList.remove("btn-primary", "active");
+        b.classList.add("btn-outline-primary");
+    });
+
+    if (filtroAtual.tipo === "ano") {
+        selectAno.classList.add("border-primary", "text-primary", "fw-semibold");
+    } else {
+        selectAno.classList.remove("border-primary", "text-primary", "fw-semibold");
+        selectAno.value = "";
+
+        const btnAtivo = Array.from(botoes).find(
+            b => b.getAttribute("data-tipo") === filtroAtual.tipo && 
+                 String(b.getAttribute("data-valor")) === String(filtroAtual.valor)
+        );
+        if (btnAtivo) {
+            btnAtivo.classList.remove("btn-outline-primary");
+            btnAtivo.classList.add("btn-primary", "active");
+        }
+    }
+}
+
+function renderizarFiltro(tipo, valor) {
+    filtroAtual = { tipo, valor };
+    atualizarEstadoVisualFiltros();
 
     const statusMsg = document.getElementById("status-msg");
     const tabela = document.getElementById("tabela-ranking");
     const tbody = document.getElementById("tbody-ranking");
+    const tituloEl = document.getElementById("titulo-relatorio");
+    const periodoEl = document.getElementById("periodo-texto");
 
-    const hoje = new Date();
-    const dataLimite = new Date();
-    dataLimite.setDate(hoje.getDate() - dias);
+    let filtrados = [];
 
-    const rotulos = { 7: "Última Semana (7 dias)", 30: "Último Mês (30 dias)", 365: "Último Ano (365 dias)" };
-    document.getElementById("titulo-relatorio").textContent = `📊 Processos Subidos (${rotulos[dias]})`;
-    document.getElementById("periodo-texto").textContent = 
-        `De ${dataLimite.toLocaleDateString('pt-BR')} até ${hoje.toLocaleDateString('pt-BR')}`;
+    if (tipo === "dias") {
+        const dias = Number(valor);
+        const hoje = new Date();
+        const dataLimite = new Date();
+        dataLimite.setDate(hoje.getDate() - dias);
 
-    const filtradosNoPeriodo = cacheAnualValidos.filter(doc => {
-        if (!doc.Created) return false;
-        return new Date(doc.Created) >= dataLimite;
-    });
+        const rotulos = { 7: "Última Semana (7 dias)", 30: "Último Mês (30 dias)" };
+        tituloEl.textContent = `📊 Processos Subidos (${rotulos[dias] || `Últimos ${dias} dias`})`;
+        periodoEl.textContent = `De ${dataLimite.toLocaleDateString('pt-BR')} até ${hoje.toLocaleDateString('pt-BR')}`;
+
+        filtrados = cacheTodosValidos.filter(doc => {
+            if (!doc.Created) return false;
+            return new Date(doc.Created) >= dataLimite;
+        });
+
+    } else if (tipo === "ano") {
+        const anoSelecionado = Number(valor);
+        tituloEl.textContent = `📊 Processos Subidos (${anoSelecionado})`;
+        periodoEl.textContent = `De 01/01/${anoSelecionado} até 31/12/${anoSelecionado}`;
+
+        filtrados = cacheTodosValidos.filter(doc => {
+            if (!doc.Created) return false;
+            return new Date(doc.Created).getFullYear() === anoSelecionado;
+        });
+
+    } else if (tipo === "tudo") {
+        tituloEl.textContent = `📊 Processos Subidos (Todo o Período)`;
+
+        if (cacheTodosValidos.length > 0) {
+            const datas = cacheTodosValidos
+                .map(d => new Date(d.Created).getTime())
+                .filter(t => !isNaN(t));
+            const maisAntiga = new Date(Math.min(...datas)).toLocaleDateString('pt-BR');
+            const maisRecente = new Date(Math.max(...datas)).toLocaleDateString('pt-BR');
+            periodoEl.textContent = `Histórico completo (${maisAntiga} até ${maisRecente})`;
+        } else {
+            periodoEl.textContent = `Histórico completo`;
+        }
+
+        filtrados = cacheTodosValidos;
+    }
 
     const contagemPorAutor = {};
-    filtradosNoPeriodo.forEach(doc => {
+    filtrados.forEach(doc => {
         const autor = limparNomeServidor(doc.Author?.Title);
         contagemPorAutor[autor] = (contagemPorAutor[autor] || 0) + 1;
     });
@@ -56,7 +136,7 @@ function renderizarPeriodo(dias) {
         .map(([nome, qtd]) => ({ nome, qtd }))
         .sort((a, b) => b.qtd - a.qtd);
 
-    const totalGeral = filtradosNoPeriodo.length;
+    const totalGeral = filtrados.length;
     document.getElementById("total-processos").textContent = totalGeral;
     document.getElementById("total-autores").textContent = ranking.length;
 
@@ -93,38 +173,45 @@ function renderizarPeriodo(dias) {
     tabela.classList.remove("d-none");
 }
 
-async function buscarDadosAnuais() {
+async function buscarTodosOsDados() {
     const statusMsg = document.getElementById("status-msg");
     const tabela = document.getElementById("tabela-ranking");
     
     tabela.classList.add("d-none");
     statusMsg.classList.remove("d-none");
-    statusMsg.innerHTML = `<div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>Buscando registros dos últimos 365 dias no SharePoint...`;
+    statusMsg.innerHTML = `<div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>Buscando histórico completo no SharePoint...`;
 
-    const dataLimiteAno = new Date();
-    dataLimiteAno.setDate(dataLimiteAno.getDate() - 365);
-
-    const ENDPOINT = 
+    let proximaUrl = 
         `https://www.intra.pg/SEAD/_api/web/lists/getbyID('da67fc64-1b63-4608-b859-8de4bc9b1fd8')/items` +
-        `?$filter=Created ge datetime'${dataLimiteAno.toISOString()}'` +
-        `&$select=ID,Title,Categoria,Created,Author/Title` +
+        `?$select=ID,Title,Categoria,Created,Author/Title` +
         `&$expand=Author` +
-        `&$top=30000`;
+        `&$top=5000`;
+
+    let todosItens = [];
 
     try {
-        const res = await fetch(ENDPOINT, {
-            method: "GET",
-            headers: { "Accept": "application/json;odata=verbose" },
-            credentials: "include"
-        });
+        while (proximaUrl) {
+            const res = await fetch(proximaUrl, {
+                method: "GET",
+                headers: { "Accept": "application/json;odata=verbose" },
+                credentials: "include"
+            });
 
-        if (!res.ok) throw new Error(`Erro HTTP: ${res.status}`);
+            if (!res.ok) throw new Error(`Erro HTTP: ${res.status}`);
 
-        const data = await res.json();
-        const itens = data.d?.results || [];
+            const data = await res.json();
+            const resultados = data.d?.results || [];
+            todosItens = todosItens.concat(resultados);
 
-        cacheAnualValidos = itens.filter(filtrarDocumentoValido);
-        renderizarPeriodo(diasSelecionados);
+            // Garante que o link de paginação mantenha o protocolo HTTPS
+            proximaUrl = data.d?.__next 
+                ? data.d.__next.replace(/^http:\/\//i, "https://") 
+                : null;
+        }
+
+        cacheTodosValidos = todosItens.filter(filtrarDocumentoValido);
+        popularSelectAnos();
+        renderizarFiltro(filtroAtual.tipo, filtroAtual.valor);
 
     } catch (erro) {
         console.error(erro);
@@ -134,17 +221,17 @@ async function buscarDadosAnuais() {
 
 document.querySelectorAll(".btn-periodo").forEach(btn => {
     btn.addEventListener("click", () => {
-        document.querySelectorAll(".btn-periodo").forEach(b => {
-            b.classList.remove("btn-primary", "active");
-            b.classList.add("btn-outline-primary");
-        });
-        btn.classList.remove("btn-outline-primary");
-        btn.classList.add("btn-primary", "active");
-
-        const dias = Number(btn.getAttribute("data-dias"));
-        renderizarPeriodo(dias);
+        const tipo = btn.getAttribute("data-tipo");
+        const valor = btn.getAttribute("data-valor");
+        renderizarFiltro(tipo, valor);
     });
 });
 
-document.getElementById("btnAtualizar").addEventListener("click", buscarDadosAnuais);
-document.addEventListener("DOMContentLoaded", buscarDadosAnuais);
+document.getElementById("selectAno").addEventListener("change", (e) => {
+    if (e.target.value) {
+        renderizarFiltro("ano", e.target.value);
+    }
+});
+
+document.getElementById("btnAtualizar").addEventListener("click", buscarTodosOsDados);
+document.addEventListener("DOMContentLoaded", buscarTodosOsDados);

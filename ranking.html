@@ -20,12 +20,17 @@
             <small class="text-muted" id="periodo-texto">Calculando período...</small>
         </div>
 
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="btn-group btn-group-sm" role="group" aria-label="Filtro de período">
-                <button type="button" class="btn btn-outline-primary btn-periodo" data-dias="7">Semana</button>
-                <button type="button" class="btn btn-primary btn-periodo active" data-dias="30">Mês</button>
-                <button type="button" class="btn btn-outline-primary btn-periodo" data-dias="365">Ano</button>
+                <button type="button" class="btn btn-outline-primary btn-periodo" data-tipo="dias" data-valor="7">Semana</button>
+                <button type="button" class="btn btn-primary btn-periodo active" data-tipo="dias" data-valor="30">Mês</button>
+                <button type="button" class="btn btn-outline-primary btn-periodo" data-tipo="tudo" data-valor="tudo">Todo o período</button>
             </div>
+
+            <select id="selectAno" class="form-select form-select-sm" style="width: auto;" aria-label="Selecionar ano">
+                <option value="">Por ano...</option>
+            </select>
+
             <button id="btnAtualizar" class="btn btn-sm btn-outline-secondary" title="Recarregar do servidor">🔄</button>
         </div>
     </div>

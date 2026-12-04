@@ -44,7 +44,7 @@
   },
 
   "content_scripts": [
-    {
+      {
       "matches": ["https://processodigital.praiagrande.sp.gov.br/CaixaEntrada/Recebidos*"],
       "js": ["content_auth.js"]
     },
@@ -59,13 +59,7 @@
       "run_at": "document_end",
       "all_frames": false
     }
-,    {
-      "matches": ["https://processodigital.praiagrande.sp.gov.br/*"],
-      "js": ["js/sweetalert2.min.js", "content.js","content_auth.js"],
-      "css": ["css/sweetalert2.min.css","css/all.min.css"],
-      "run_at": "document_end",
-      "all_frames": false
-    },
+    ,    
     {
       "matches": ["https://processodigital.praiagrande.sp.gov.br/*","https://assinadordigitalexterno.praiagrande.sp.gov.br/*","https://sso.praiagrande.sp.gov.br/*"],
       "js": ["theme.js"],
@@ -73,10 +67,23 @@
       "all_frames": false
     },
     {
+      "matches": ["https://processodigital.praiagrande.sp.gov.br/PaginaInicial"],
+      "js": ["content_intro.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
       "matches": ["https://processodigital.praiagrande.sp.gov.br/*"],
       "js": ["js/navegacao-pdf-adicionar-documentos.js"],
       "run_at": "document_idle",
-    "all_frames": false
+      "all_frames": false
+    },
+    {
+      "matches": ["https://processodigital.praiagrande.sp.gov.br/*"],
+      "js": ["js/sweetalert2.min.js", "content.js","content_auth.js"],
+      "css": ["css/sweetalert2.min.css","css/all.min.css"],
+      "run_at": "document_end",
+      "all_frames": false
     },
     {
       "matches": ["https://processodigital.praiagrande.sp.gov.br/processo/*"],
@@ -120,7 +127,7 @@
         "js/bootstrap.min.js"
       ]
     },
-     {
+    {
       "matches": [
         "https://prefeitura.praiagrande.sp.gov.br/mgc/mgc_painel_audesp.php*"
       ],
@@ -153,7 +160,7 @@
         "js/bootstrap.min.js"
       ]
     },
-     {
+    {
       "matches": [
         "http://10.1.0.100:88/*"
       ],

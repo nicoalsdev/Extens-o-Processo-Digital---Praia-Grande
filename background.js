@@ -95,36 +95,6 @@ function cleanupOldTags() {
 }
 
 
-// ========================================================================
-//  ALARME DIÁRIO PARA LIMPEZA AUTOMÁTICA
-// ========================================================================
-chrome.runtime.onInstalled.addListener(() => {
-    log("Extensão instalada. Agendando alarmes.");
-
-    chrome.alarms.create(CLEANUP_ALARM_NAME, {
-        delayInMinutes: 1,
-        periodInMinutes: 24 * 60
-    });
-
-    // Garante que o monitor de assinaturas continue ativo
-    chrome.alarms.create(ALARM_MONITOR_NAME, {
-        periodInMinutes: 3
-    });
-
-    chrome.tabs.create({
-        url: chrome.runtime.getURL("bem-vindo.html")
-    });
-});
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === CLEANUP_ALARM_NAME) {
-        cleanupOldTags();
-    }
-    // NOVO: Dispara a verificação das assinaturas
-    if (alarm.name === ALARM_MONITOR_NAME) {
-        verificarProcessosMonitorados();
-    }
-});
 
 // ========================================================================
 //  FUNÇÃO: Criar Popup para Tags / Processos
@@ -494,8 +464,17 @@ case "trackProcess":
     return true; // Mantém porta aberta para resposta assíncrona
 
 
-case "baixarArquivoInterno":
-    baixarArquivoInterno(message.url);
+case "baixar_lote":
+     msg.itens.forEach((item, index) => {
+      // Pequeno intervalo de 250ms entre arquivos para não sobrecarregar o servidor local
+      setTimeout(() => {
+        chrome.downloads.download({
+          url: item.url,
+          filename: item.filename,
+          conflictAction: "uniquify"
+        });
+      }, index * 250);
+    });
     break;
 
 
@@ -777,9 +756,11 @@ async function baixarArquivoInterno(url) {
     }
 }
 
-
-chrome.runtime.onInstalled.addListener(() => {
-    log("Extensão instalada. Agendando alarmes.");
+// ========================================================================
+//  INICIALIZAÇÃO E ALARMES
+// ========================================================================
+chrome.runtime.onInstalled.addListener((details) => {
+    log("Extensão instalada/atualizada. Agendando alarmes.");
 
     chrome.alarms.create(CLEANUP_ALARM_NAME, {
         delayInMinutes: 1,
@@ -796,9 +777,12 @@ chrome.runtime.onInstalled.addListener(() => {
 
     preCarregarPNCPBackground();
 
-    chrome.tabs.create({
-        url: chrome.runtime.getURL("bem-vindo.html")
-    });
+    // Opcional: abre apenas na primeira instalação (evita abrir a cada atualização)
+    if (details.reason === "install") {
+        chrome.tabs.create({
+            url: chrome.runtime.getURL("bem-vindo.html")
+        });
+    }
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -817,6 +801,3 @@ chrome.alarms.onAlarm.addListener((alarm) => {
         preCarregarPNCPBackground();
     }
 });
-
-
-
