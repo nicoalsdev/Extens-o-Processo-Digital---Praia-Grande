@@ -683,25 +683,30 @@ document.addEventListener("keydown", e => {
   }
 
   // 2. Atalho ESC -> Abre o modal de Tags Rápidas (apenas se nenhum outro modal/alerta estiver aberto)
+  document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    const anyModalOpen = document.querySelector(".modal.show");
+    // 1. Verifica modais abertos, em transição de fechamento ou o backdrop na tela
+    const anyModalOpen = document.querySelector(".modal.show, .modal[style*='display: block'], .modal-backdrop");
     const swalOpen = document.querySelector(".swal2-container");
 
-    // Se já houver um modal ou SweetAlert aberto, deixa o Bootstrap/Swal fechá-lo normalmente
-    if (anyModalOpen || swalOpen) return;
+    // Se houver qualquer modal, backdrop ou SweetAlert, apenas deixa fechar e interrompe
+    if (anyModalOpen || swalOpen) {
+      return;
+    }
 
     e.preventDefault();
     const quickTagsEl = document.getElementById("quickTagsModal");
     if (quickTagsEl) {
       const quickTagsModal = bootstrap.Modal.getOrCreateInstance(quickTagsEl);
 
-      quickTagsEl.addEventListener('shown.bs.modal', () => {
+      quickTagsEl.addEventListener("shown.bs.modal", () => {
         document.getElementById("newTagName")?.focus();
       }, { once: true });
 
       quickTagsModal.show();
     }
   }
+}, true); // <-- O 'true' (useCapture) garante que seu código rode ANTES do Bootstrap fechar o modal atual
 });
 
 
@@ -1706,20 +1711,8 @@ async function verificarTramitesProcessos() {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 async function init() {
+    inject_scroll();
   const data = await getStorageData();
 
   let predefinedTags = data.predefinedTags || [];
@@ -1811,6 +1804,85 @@ verificarTramitesProcessos();
      // 🚀 SOLUÇÃO: Ativa o listener de refresh automático
 enableAutoRefresh();
 }
+
+
+function inject_scroll(){
+  // Remove estilo anterior se você já tiver rodado o outro script
+  document.getElementById("teste-scroll-horizontal")?.remove();
+
+  // 1. Injeta o CSS (sem scroll-behavior: smooth, pois o JS fará a suavização)
+  const style = document.createElement("style");
+  style.id = "teste-scroll-horizontal";
+  style.innerHTML = `
+    html, body {
+      height: 100vh !important;
+      overflow-y: hidden !important;
+      overflow-x: auto !important;
+      margin: 0 !important;
+      scroll-behavior: auto !important; 
+    }
+    body {
+      display: flex !important;
+      flex-direction: row !important;
+      width: max-content !important;
+    }
+  `;
+  document.head.appendChild(style);
+
+  // --- CONFIGURAÇÕES DE VELOCIDADE E SUAVIDADE ---
+  const MULTIPLICADOR = 2.5; // Quanto maior, mais longe ele anda por girada (ex: 2.0, 2.5, 3.0)
+  const SUAVIDADE = 0.08;    // Entre 0.05 (bem suave/longo) e 0.20 (mais rápido/firme)
+
+  let targetScroll = window.scrollX || document.documentElement.scrollLeft;
+  let currentScroll = targetScroll;
+  let isAnimating = false;
+
+  function animarScroll() {
+    // Calcula a distância restante até o alvo e move uma fração dela
+    currentScroll += (targetScroll - currentScroll) * SUAVIDADE;
+
+    document.documentElement.scrollLeft = currentScroll;
+    document.body.scrollLeft = currentScroll;
+
+    // Continua animando enquanto não chegar bem perto do alvo
+    if (Math.abs(targetScroll - currentScroll) > 0.5) {
+      requestAnimationFrame(animarScroll);
+    } else {
+      currentScroll = targetScroll;
+      document.documentElement.scrollLeft = currentScroll;
+      document.body.scrollLeft = currentScroll;
+      isAnimating = false;
+    }
+  }
+
+  // 2. Intercepta a rodinha do mouse
+  window.addEventListener("wheel", (e) => {
+    if (document.querySelector(".modal.show, .swal2-container")) return;
+
+    if (e.deltaY !== 0) {
+      e.preventDefault();
+
+      // Calcula o limite máximo da largura da página
+      const maxScroll = Math.max(
+        document.documentElement.scrollWidth,
+        document.body.scrollWidth
+      ) - window.innerWidth;
+
+      // Soma o movimento multiplicado e trava entre 0 e o limite máximo
+      targetScroll += e.deltaY * MULTIPLICADOR;
+      targetScroll = Math.max(0, Math.min(targetScroll, maxScroll));
+
+      // Inicia o loop de animação se ainda não estiver rodando
+      if (!isAnimating) {
+        isAnimating = true;
+        requestAnimationFrame(animarScroll);
+      }
+    }
+  }, { passive: false });
+
+  console.log("✅ Scroll Horizontal turbinado e suave ativado!");
+}
+
 
 
 // kanban.js
