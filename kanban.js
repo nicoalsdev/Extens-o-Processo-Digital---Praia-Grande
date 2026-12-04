@@ -1712,7 +1712,6 @@ async function verificarTramitesProcessos() {
 
 
 async function init() {
-    inject_scroll();
   const data = await getStorageData();
 
   let predefinedTags = data.predefinedTags || [];
@@ -1985,6 +1984,6 @@ document.getElementById('quickTagsModal')?.addEventListener('show.bs.modal', () 
 
 
 
-
+inject_scroll();
 enableAutoRefresh();
 init();
