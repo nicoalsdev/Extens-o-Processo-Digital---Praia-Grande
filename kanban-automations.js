@@ -56,6 +56,7 @@ const AutomationEngine = {
   },
 
   // 1. Executa regras disparadas ao mover um card (Drag & Drop)
+  // 1. Executa regras disparadas ao mover um card (Drag & Drop)
   async runOnMoveRules(processId, targetBoard) {
     await this.loadRules();
     const activeRules = this.rules.filter(
@@ -95,6 +96,11 @@ const AutomationEngine = {
           timer: 4500
         });
       }
+
+      // Garante re-renderização para exibir o alerta visual no card imediatamente após mover
+      if (rule.action === "cardAlert") {
+        changed = true;
+      }
     }
 
     if (changed) {
@@ -103,21 +109,23 @@ const AutomationEngine = {
     return changed;
   },
 
-  // 2. Executa regras periódicas / de estado (Vencimento, Estagnação, Ordenação)
+  // 2. Executa regras periódicas / de estado e alertas visuais ativos
   async runStateRules() {
     await this.loadRules();
-    const activeRules = this.rules.filter(r => r.active && r.trigger === "onCheck");
+    // Inclui regras onCheck E alertas visuais (cardAlert) de regras onMove enquanto o card estiver na coluna
+    const activeRules = this.rules.filter(
+      r => r.active && (r.trigger === "onCheck" || (r.trigger === "onMove" && r.action === "cardAlert"))
+    );
     if (!activeRules.length) return { movedAny: false, visualAlerts: {}, sortRules: [] };
 
     const data = await getStorageData();
     const processData = data.processData || {};
     let movedAny = false;
-    const visualAlerts = {}; // { processId: [{ message, color }] }
+    const visualAlerts = {};
     const sortRules = [];
     const toastMessages = [];
 
     for (const rule of activeRules) {
-      // Guarda regras de ordenação para aplicar no DOM logo após renderTasks
       if (rule.action === "sortBoard") {
         sortRules.push({
           board: rule.sourceBoard,
@@ -132,7 +140,10 @@ const AutomationEngine = {
 
         let conditionMet = false;
 
-        if (rule.condition === "isOverdue") {
+        if (rule.trigger === "onMove" && rule.action === "cardAlert") {
+          // Se o card está na coluna configurada na regra onMove, exibe o alerta visual
+          conditionMet = true;
+        } else if (rule.condition === "isOverdue") {
           const diff = this.getDaysDiffFromToday(proc.dataPrazo);
           conditionMet = diff !== null && diff < 0;
         } else if (rule.condition === "dueInDays") {
@@ -147,7 +158,6 @@ const AutomationEngine = {
 
         if (!conditionMet) continue;
 
-        // Ação: Mover automaticamente para outro board
         if (rule.action === "moveBoard" && rule.targetBoard && rule.targetBoard !== currentBoard) {
           const oldBoard = currentBoard;
           proc.board = rule.targetBoard;
@@ -164,7 +174,6 @@ const AutomationEngine = {
           movedAny = true;
         }
 
-        // Ação: Alerta visual direto no card
         if (rule.action === "cardAlert") {
           if (!visualAlerts[processId]) visualAlerts[processId] = [];
           visualAlerts[processId].push({
@@ -173,7 +182,6 @@ const AutomationEngine = {
           });
         }
 
-        // Ação: Notificação Toast (1x por sessão para não poluir)
         if (rule.action === "notifyToast") {
           const key = `${rule.id}-${processId}`;
           if (!this.notifiedSession.has(key)) {
@@ -203,6 +211,7 @@ const AutomationEngine = {
 
     return { movedAny, visualAlerts, sortRules };
   },
+
 
   // 3. Aplica ordenação visual nos boards configurados
   applyBoardSorting(sortRules, processData) {
@@ -335,23 +344,29 @@ const AutomationEngine = {
 
   describeRule(r) {
     const boardTxt = r.sourceBoard === "*" ? "qualquer coluna" : `coluna <b>${r.sourceBoard}</b>`;
+
     if (r.action === "sortBoard") {
       const map = { az: "A → Z", za: "Z → A", dueDate: "Data de Vencimento", stagnant: "Mais tempo parado" };
       return `Na ${boardTxt}, ordenar cards por <b>${map[r.sortCriteria] || r.sortCriteria}</b>.`;
     }
+
+    const actMap = {
+      moveBoard: `mover para <b>${r.targetBoard}</b>`,
+      cardAlert: `exibir alerta "<b>${r.actionMessage || r.name}</b>" no card`,
+      notifyToast: `notificar "<b>${r.actionMessage || r.name}</b>"`,
+      setDueDate: `definir prazo (<b>+${r.actionValue} dias úteis</b>)`
+    };
+
     if (r.trigger === "onMove") {
-      return `Ao entrar na ${boardTxt} → <b>+${r.actionValue} dias úteis</b> de prazo.`;
+      return `Ao entrar na ${boardTxt} → ${actMap[r.action] || "executar ação"}.`;
     }
+
     const condMap = {
       isOverdue: "prazo vencer",
       dueInDays: `faltarem ≤ ${r.conditionValue} dia(s) p/ vencer`,
       stagnantDays: `ficar parado ≥ ${r.conditionValue} dia(s)`
     };
-    const actMap = {
-      moveBoard: `mover para <b>${r.targetBoard}</b>`,
-      cardAlert: `exibir alerta "<b>${r.actionMessage}</b>" no card`,
-      notifyToast: `notificar "<b>${r.actionMessage}</b>"`
-    };
+
     return `Se na ${boardTxt} ${condMap[r.condition] || ""} → ${actMap[r.action] || ""}.`;
   }
 };
