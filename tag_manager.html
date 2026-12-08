@@ -1,119 +1,411 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-    <title>Gerenciar Tags do Processo</title>
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
-        
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar Tags do Processo</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
   <link rel="stylesheet" href="css/sweetalert2.min.css">
 
-    <style>
-        body { font-family: Arial, sans-serif; padding: 15px; background-color: #f4f4f4; margin: 0; }
-        h3 { margin-top: 0; color: #333; }
-        input[type="color"]{height:36px;padding:2px;border:none;background:transparent;margin-top:6px}
-        .tag-list { list-style: none; padding: 0; }
-        .tag-item { 
-        /* Restaura o display flex para manter o nome da tag e os botões de ação em linha */
-        display: flex; 
-        justify-content: space-between; /* Espaçamento entre info e ações */
-        align-items: flex-start; /* Alinha o topo */
-        flex-wrap: wrap; /* CRUCIAL: Permite que o formulário de edição vá para a linha de baixo */
-        background-color: #fff; 
-        border: 1px solid #ddd; 
-        padding: 10px; 
-        margin-bottom: 8px; 
-        border-radius: 6px;
-    }
-        .tag-info { display: flex; align-items: center; }
-        .tag-color { width: 15px; height: 15px; border-radius: 50%; margin-right: 10px; border: 1px solid #aaa; }
-        .tag-name { font-weight: bold; color: #555; }
-        .tag-instance-id { font-size: 10px; color: #aaa; margin-left: 10px; }
-        .tag-actions button { 
-            padding: 5px 10px; 
-            margin-left: 5px; 
-            cursor: pointer; 
-            border: none; 
-            border-radius: 4px; 
-            font-size: 12px;
-            transition: background-color 0.2s;
-        }
-        .btn-edit { background-color: #ffc107; color: #333; }
-        .btn-remove { background-color: #dc3545; color: #fff; }
-        .no-tags { color: #666; margin-top: 20px; text-align: center; }
-        .tag-info-wrapper {
-        display: flex; /* Mantém as informações da tag em uma linha */
-        justify-content: space-between; 
-        align-items: center; 
-    }
-        /* Formulário de Edição (Inicialmente invisível) */
-      .edit-form { 
-        background-color: #eee; 
-        padding: 10px; 
-        border-radius: 6px; 
-        margin-top: 10px; 
-        /* Mantemos o display flex (column) para os botões irem para baixo */
-        display: none;
-        flex-direction: column; 
-        width: 100%; 
-        box-sizing: border-box; 
-    }
-    
-    /* NOVO: Contêiner para os inputs de texto e cor */
-    .edit-input-group {
-        display: flex; /* Habilita flexbox para esta linha */
-        gap: 8px; /* Espaço entre os inputs */
-        align-items: center;
-        margin-bottom: 8px;
-    }
-    
-    /* Estilo do Input de Nome da Tag (Texto) */
-    .edit-input-group input[type="text"] {
-        flex-grow: 1; /* Permite que o campo de texto ocupe todo o espaço restante */
-        padding: 8px; 
-        border: 1px solid #ccc; 
-        border-radius: 4px; 
-        box-sizing: border-box;
-        margin: 0; /* Remove margem desnecessária se copiado de outros lugares */
-    }
-    
-    /* Estilo do Input de Cor da Tag (Cor) */
-    .edit-input-group input[type="color"] {
-        flex-shrink: 0; /* Impede que ele seja reduzido */
-        width: 40px; /* Largura fixa (tamanho ajustável) */
-        height: 34px; /* Altura para alinhar com o input de texto */
-        padding: 0;
-        border: 1px solid #ccc;
-        background: #fff;
-        margin: 0;
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8f9fa;
+      --text-main: #212529;
+      --text-muted: #6c757d;
+      --border-color: #dee2e6;
+      --primary-green: #198754;
+      --primary-green-hover: #157347;
+      --primary-blue: #0d6efd;
+      --primary-blue-hover: #0b5ed7;
+      --warning-amber: #ffc107;
+      --warning-amber-hover: #ffca2c;
+      --danger-red: #dc3545;
+      --danger-red-hover: #bb2d3b;
+      --secondary-gray: #6c757d;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.05);
     }
 
-    /* Estilos dos Botões no final do formulário */
-    .edit-form button { 
-        margin-top: 10px; 
-        padding: 10px; 
-        font-weight: bold; 
+    * {
+      box-sizing: border-box;
     }
-        .edit-form input { margin-bottom: 8px; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
-        .edit-form button { margin-top: 10px; padding: 10px; font-weight: bold; }
-        .btn-save { background-color: #0d6efd; color: #fff; }
-        .btn-cancel { background-color: #6c757d; color: #fff; }
-    </style>
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 16px;
+      min-width: 380px;
+    }
+
+    /* Cabeçalho do Processo */
+    .manager-header {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+    }
+
+    .header-title i {
+      color: var(--primary-green);
+    }
+
+    .tag-counter-badge {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .process-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .process-badge {
+      background-color: #e9ecef;
+      color: #495057;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    /* Barra de Ações Principais */
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .btn-add {
+      flex: 1;
+      background-color: var(--primary-green);
+      color: #fff;
+      box-shadow: 0 2px 4px rgba(25, 135, 84, 0.2);
+    }
+
+    .btn-add:hover {
+      background-color: var(--primary-green-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-remove-all {
+      background-color: #fff;
+      color: var(--danger-red);
+      border: 1px solid #f5c2c7;
+      padding: 10px 12px;
+    }
+
+    .btn-remove-all:hover:not(:disabled) {
+      background-color: var(--danger-red);
+      color: #fff;
+      border-color: var(--danger-red);
+    }
+
+    .btn-remove-all:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Alerta de Processo Manual */
+    .manual-alert {
+      background-color: #cff4fc;
+      color: #055160;
+      border: 1px solid #b6effb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Lista de Tags */
+    .tag-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tag-item {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .tag-item:hover {
+      border-color: #adb5bd;
+    }
+
+    .tag-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tag-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tag-color-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+    }
+
+    .tag-text-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .tag-name {
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    .tag-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      border: none;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.97);
+    }
+
+    .btn-edit {
+      background-color: var(--warning-amber);
+      color: #212529;
+    }
+
+    .btn-edit:hover {
+      background-color: var(--warning-amber-hover);
+    }
+
+    .btn-remove {
+      background-color: var(--danger-red);
+      color: #fff;
+    }
+
+    .btn-remove:hover {
+      background-color: var(--danger-red-hover);
+    }
+
+    /* Formulário de Edição Inline */
+    .edit-form {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .edit-input-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .edit-input-group input[type="text"] {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .edit-input-group input[type="text"]:focus {
+      border-color: var(--primary-blue);
+    }
+
+    .edit-input-group input[type="color"] {
+      width: 38px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid #ced4da;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .edit-form-actions {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .btn-save {
+      background-color: var(--primary-blue);
+      color: #fff;
+    }
+
+    .btn-save:hover {
+      background-color: var(--primary-blue-hover);
+    }
+
+    .btn-cancel {
+      background-color: var(--secondary-gray);
+      color: #fff;
+    }
+
+    .btn-cancel:hover {
+      background-color: #5c636a;
+    }
+
+    /* Estado Vazio */
+    .empty-state {
+      background-color: var(--bg-card);
+      border: 1px dashed var(--border-color);
+      border-radius: 10px;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state i {
+      font-size: 26px;
+      margin-bottom: 8px;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      margin: 0;
+      font-size: 13px;
+    }
+  </style>
 </head>
 <body>
-    <h3 id="processTitle" class="text-dark">Gerenciar Tags - Processo ID: ...</h3>
-    <button id="openPopupBtn" style="width: 100%; padding: 10px; margin-bottom: 15px; background: #198754; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">
-        <i class="fa fa-plus-circle"></i> Adicionar Nova Tag Rápida
+
+  <header class="manager-header bg-white text-dark">
+    <div class="header-top">
+      <h3 class="header-title text-dark">
+        <i class="fa-solid fa-tags"></i>
+        Gerenciar Tags
+      </h3>
+      <span id="tagCountBadge" class="tag-counter-badge">0 tags</span>
+    </div>
+    <div id="processMeta" class="process-meta">
+      <span>Carregando processo...</span>
+    </div>
+  </header>
+
+  <div id="manualAlertContainer"></div>
+
+  <div id="tagControls" class="action-bar">
+    <button id="openPopupBtn" class="btn-action btn-add" title="Abrir seletor de tags rápidas">
+      <i class="fa-solid fa-plus-circle"></i> Nova Tag Rápida
     </button>
-    <ul id="tagsContainer" class="tag-list text-dark bg-white">
-        <p>Carregando tags...</p>
-    </ul>
-        <!-- Importação do JS do SweetAlert2 LOCAL -->
-        <script src="js/sweetalert2.min.js"></script>
-        <!-- Importação do JS do Bootstrap 5 LOCAL -->
-        <script src="js/bootstrap.min.js"></script>
-    <script src="tagManager.js"></script>
-    
-<script src="theme.js"></script>
+    <button id="removeAllBtn" class="btn-action btn-remove-all" title="Remover todas as tags deste processo" disabled>
+      <i class="fa-solid fa-trash-can"></i> Remover Todas
+    </button>
+  </div>
+
+  <ul id="tagsContainer" class="tag-list">
+    <li class="empty-state">
+      <p>Carregando tags...</p>
+    </li>
+  </ul>
+
+  <script src="js/sweetalert2.min.js"></script>
+  <script src="js/bootstrap.min.js"></script>
+  <script src="tagManager.js"></script>
+  <script src="theme.js"></script>
 </body>
 </html>
