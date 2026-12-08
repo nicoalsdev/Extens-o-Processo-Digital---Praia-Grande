@@ -364,9 +364,10 @@ const AutomationEngine = {
             <div class="text-muted" style="font-size: 0.75rem;">${this.describeRule(r)}</div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <div class="form-check form-switch m-0">
-              <input class="form-check-input toggle-rule-btn" type="checkbox" data-id="${r.id}" ${r.active ? "checked" : ""}>
-            </div>
+            <label class="switch m-0" title="${r.active ? "Desativar regra" : "Ativar regra"}">
+              <input class="toggle-rule-btn" type="checkbox" data-id="${r.id}" ${r.active ? "checked" : ""}>
+              <span class="slider"></span>
+            </label>
             <button class="btn btn-sm btn-outline-danger border-0 delete-rule-btn" data-id="${r.id}" title="Excluir regra">
               <i class="fa-regular fa-trash-can"></i>
             </button>

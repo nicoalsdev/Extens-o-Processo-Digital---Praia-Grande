@@ -209,6 +209,10 @@
       transform: translateX(20px);
     }
 
+    .form-range{
+      background-color: transparent !important;
+    }
+
   </style>
 </head>
 <body>
@@ -669,9 +673,14 @@
                 <div id="groupActionDays" class="d-none">
                   <label class="form-label small fw-semibold mb-1">Adicionar quantos dias úteis?</label>
                   <input type="number" id="ruleActionDays" class="form-control form-control-sm" value="3" min="1">
-                  <div class="form-check mt-1">
-                    <input class="form-check-input" type="checkbox" id="ruleOnlyIfEmpty" checked>
-                    <label class="form-check-label small" for="ruleOnlyIfEmpty">Apenas se o prazo estiver vazio</label>
+                  <div class="d-flex justify-content-between align-items-center mt-2 pt-1">
+                    <label class="small text-dark m-0" for="ruleOnlyIfEmpty" style="cursor: pointer;">
+                      Apenas se o prazo estiver vazio
+                    </label>
+                    <label class="switch m-0">
+                      <input type="checkbox" id="ruleOnlyIfEmpty" checked>
+                      <span class="slider"></span>
+                    </label>
                   </div>
                 </div>
 
