@@ -1102,7 +1102,7 @@ function getTwoBusinessDaysAhead() {
  }
 
  // RENDER TASKS em seus boards (usando processData para board e dataprazo/description)
- async function renderTasks(tasks, processData, visualAlerts = {}) {
+async function renderTasks(tasks, processData, visualAlerts = {}) {
     // 1. Primeiro aguarda a leitura do storage
     const subKanbanAll = await new Promise(resolve => {
         if (typeof chrome !== "undefined" && chrome.storage?.local) {
@@ -1114,7 +1114,6 @@ function getTwoBusinessDaysAhead() {
 
     // 2. Só limpa os boards imediatamente antes de inserir os cards (evita duplicação por concorrência)
     document.querySelectorAll(".task-list").forEach(l => l.innerHTML = "");
-
 
     // helper: normaliza nomes (remove acentos, minuscula, trim)
     function normalizeName(s) {
@@ -1193,24 +1192,20 @@ function getTwoBusinessDaysAhead() {
             }
         }
 
-        // 📊 Indicador do Sub-Kanban (Empresas) - independente de ter prazo
+        // 📊 Indicador minimalista do Sub-Kanban no Card (apenas barra + 5/8)
         const subStats = extractSubKanbanStats(subKanbanAll[task.processId]);
         let subKanbanHtml = "";
         if (subStats.total > 0) {
             const pct = Math.round((subStats.done / subStats.total) * 100);
             const isComplete = subStats.done === subStats.total;
-            const badgeClass = isComplete ? "bg-success-subtle text-success border-success" : "bg-primary-subtle text-primary border-primary";
             subKanbanHtml = `
-                <div class="mt-1 pt-1 border-top border-light-subtle">
-                    <div class="d-flex justify-content-between align-items-center" style="font-size: 0.72rem;">
-                        <span class="badge border ${badgeClass} fw-semibold">
-                            <i class="fa-solid fa-building me-1"></i> ${subStats.done}/${subStats.total} empresas
-                        </span>
-                        <span class="text-muted fw-bold">${pct}%</span>
-                    </div>
-                    <div class="progress mt-1" style="height: 4px;">
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <div class="progress flex-grow-1" style="height: 5px; background-color: #dee2e6;">
                         <div class="progress-bar ${isComplete ? "bg-success" : "bg-primary"}" style="width: ${pct}%"></div>
                     </div>
+                    <span class="text-muted fw-bold" style="font-size: 0.7rem; line-height: 1;">
+                        ${subStats.done}/${subStats.total}
+                    </span>
                 </div>
             `;
         }
@@ -1280,6 +1275,7 @@ function getTwoBusinessDaysAhead() {
       renderTagsInsideModal(task.processId, task.processNumber);
       renderHistory(task.processId);
       renderBoardTime(task.processId);
+      renderSubKanbanInModal(task.processId);
 
       modalDirty = false;
 
@@ -1944,6 +1940,145 @@ return { total, done };
 }
 
 
+function getSubKanbanItemsList(subData) {
+  if (!subData || typeof subData !== "object") return [];
+
+  let rawItems = [];
+  if (Array.isArray(subData)) {
+    rawItems = subData;
+  } else if (Array.isArray(subData.empresas)) {
+    rawItems = subData.empresas;
+  } else if (Array.isArray(subData.cards)) {
+    rawItems = subData.cards;
+  } else {
+    rawItems = Object.entries(subData)
+      .filter(([, v]) => v && typeof v === "object" && !Array.isArray(v))
+      .map(([key, v]) => ({ _key: key, ...v }));
+  }
+
+  const doneKeywords = ["assinado", "assinada", "concluido", "concluído", "finalizado", "finalizada", "ok", "entregue"];
+  const dateOrNumRegex = /^(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2}|\d+([.,/-]\d+)*)$/;
+
+  return rawItems.map(item => {
+    // 1. Tenta chaves conhecidas de nome/razão social
+    let name = item.nome || item.empresa || item.nomeEmpresa || item.fornecedor ||
+               item.razaoSocial || item.razao_social || item.title || item.name;
+
+    // 2. Fallback inteligente: ignora chaves técnicas, e-mails, datas e números
+    if (!name) {
+      const ignoredKeys = new Set([
+        "_key", "id", "status", "board", "coluna", "etapa", "color", "cor",
+        "cnpj", "documento", "email", "e_mail", "mail", "telefone", "contato",
+        "data", "dataAssinatura", "assinadoEm", "createdAt", "updatedAt",
+        "observacao", "obs", "descricao"
+      ]);
+      for (const [k, v] of Object.entries(item)) {
+        const val = typeof v === "string" ? v.trim() : "";
+        if (
+          !ignoredKeys.has(k) &&
+          !k.toLowerCase().includes("data") &&
+          !k.toLowerCase().includes("date") &&
+          val.length > 1 &&
+          !val.includes("@") &&
+          !val.startsWith("#") &&
+          !val.startsWith("emp_") &&
+          !dateOrNumRegex.test(val)
+        ) {
+          name = val;
+          break;
+        }
+      }
+    }
+
+    if (!name) name = item._key || "Empresa sem nome";
+
+    const status = item.status || item.board || item.coluna || item.etapa || (item.assinado || item.completed ? "Concluído" : "Pendente");
+    const cnpj = item.cnpj || item.documento || "";
+    const email = item.email || item.e_mail || item.mail || "";
+    const dataAssinatura = item.dataAssinatura || item.assinadoEm || item.data || "";
+    const obs = item.observacao || item.obs || item.descricao || "";
+
+    // Junta CNPJ, e-mail, data de assinatura e observação para o subtítulo no modal
+    const extraInfo = [
+      cnpj,
+      email,
+      dataAssinatura ? `Assinado em: ${dataAssinatura}` : "",
+      obs
+    ].filter(Boolean).join(" • ");
+
+    const isDone = item.completed === true ||
+                   item.assinado === true ||
+                   item.concluido === true ||
+                   doneKeywords.some(kw => String(status).toLowerCase().includes(kw));
+
+    return { name, status, extraInfo, isDone };
+  });
+}
+
+async function renderSubKanbanInModal(processId) {
+  const rowEl = document.getElementById("modalSubKanbanRow");
+  const counterEl = document.getElementById("modalSubKanbanCounter");
+  const progressEl = document.getElementById("modalSubKanbanProgress");
+  const listEl = document.getElementById("modalSubKanbanList");
+
+  if (!rowEl || !listEl) return;
+
+  const subKanbanAll = await new Promise(resolve => {
+    if (typeof chrome !== "undefined" && chrome.storage?.local) {
+      chrome.storage.local.get(["subKanbanData"], res => resolve(res.subKanbanData || {}));
+    } else {
+      resolve({});
+    }
+  });
+
+  const items = getSubKanbanItemsList(subKanbanAll[processId]);
+
+  if (items.length === 0) {
+    rowEl.classList.add("d-none");
+    return;
+  }
+
+  rowEl.classList.remove("d-none");
+
+  const doneCount = items.filter(i => i.isDone).length;
+  const totalCount = items.length;
+  const pct = Math.round((doneCount / totalCount) * 100);
+  const isComplete = doneCount === totalCount;
+
+  // Atualiza contador e barra de progresso
+  counterEl.textContent = `${doneCount}/${totalCount} (${pct}%)`;
+  counterEl.className = `badge border fw-semibold ${isComplete ? "bg-success-subtle text-success border-success" : "bg-primary-subtle text-primary border-primary"}`;
+
+  progressEl.style.width = `${pct}%`;
+  progressEl.className = `progress-bar ${isComplete ? "bg-success" : "bg-primary"}`;
+
+  // Ordena: pendentes primeiro (para destacar o que falta), depois alfabética
+  items.sort((a, b) => {
+    if (a.isDone !== b.isDone) return a.isDone ? 1 : -1;
+    return a.name.localeCompare(b.name, "pt-BR");
+  });
+
+  listEl.innerHTML = items.map(emp => `
+    <div class="list-group-item py-2 px-3 d-flex justify-content-between align-items-center gap-2 bg-white">
+      <div class="text-truncate">
+        <div class="fw-semibold small text-dark text-truncate">
+          <i class="fa-solid ${emp.isDone ? "fa-circle-check text-success" : "fa-clock text-warning"} me-1"></i>
+          ${emp.name}
+        </div>
+        ${(emp.cnpj || emp.obs) ? `
+          <div class="text-muted text-truncate" style="font-size: 0.72rem;">
+            ${emp.cnpj ? `<span class="font-monospace me-2">${emp.cnpj}</span>` : ""}
+            ${emp.obs ? `<span>${emp.obs}</span>` : ""}
+          </div>
+        ` : ""}
+      </div>
+      <span class="badge rounded-pill ${emp.isDone ? "bg-success-subtle text-success border border-success" : "bg-light text-secondary border"} fw-medium" style="font-size: 0.7rem;">
+        ${emp.status}
+      </span>
+    </div>
+  `).join("");
+}
+
 // kanban.js
 
 function enableAutoRefresh() {
@@ -1963,12 +2098,12 @@ function enableAutoRefresh() {
       const modalEl = document.getElementById("taskModal");
       const isModalOpen = modalEl && modalEl.classList.contains("show") && currentTask;
 
-      if (isModalOpen && changes.processTags) {
+      if (isModalOpen && (changes.processTags || changes.subKanbanData)) {
         renderTagsInsideModal(currentTask.processId, currentTask.processNumber, currentTask.type);
         renderHistory(currentTask.processId);
         renderBoardTime(currentTask.processId);
+        renderSubKanbanInModal(currentTask.processId);
       }
-
       // 🔥 SINCRONIZAÇÃO TAG → BOARD
       if (changes.processTags) {
         const data = await getStorageData();
