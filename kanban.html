@@ -327,6 +327,125 @@
     </div>
   </div>
 
+
+  <!-- Botão Flutuante de Automações -->
+  <button id="openAutomationsBtn" class="btn btn-dark btn-sm shadow-lg d-flex align-items-center gap-2"
+          style="position: fixed; bottom: 20px; left: 25px; z-index: 1030; border-radius: 20px; padding: 8px 16px;">
+    <i class="fa-solid fa-robot text-info"></i> Automações
+  </button>
+
+  <!-- Modal Gerenciador de Automações (Butler) -->
+  <div class="modal fade" id="automationsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+      <div class="modal-content bg-light text-dark" style="white-space: normal; border-radius: 12px;">
+        <div class="modal-header bg-white border-bottom">
+          <h5 class="modal-title fw-bold">
+            <i class="fa-solid fa-robot text-primary me-2"></i>Regras de Automação do Kanban
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-4">
+            <!-- Coluna Esquerda: Formulário de Nova Regra -->
+            <div class="col-md-5 border-end">
+              <h6 class="fw-bold mb-3 text-uppercase small text-secondary">Criar Nova Regra</h6>
+              <form id="saveRuleForm" class="d-flex flex-column gap-2">
+                <div>
+                  <label class="form-label small fw-semibold mb-1">Nome da Regra</label>
+                  <input type="text" id="ruleName" class="form-control form-control-sm" placeholder="Ex.: Mover vencidos para Urgente" required>
+                </div>
+
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">Quando (Gatilho)</label>
+                    <select id="ruleTrigger" class="form-select form-select-sm">
+                      <option value="onCheck">Verificar Estado / Contínuo</option>
+                      <option value="onMove">Ao mover card para coluna</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">No Board</label>
+                    <select id="ruleSourceBoard" class="form-select form-select-sm"></select>
+                  </div>
+                </div>
+
+                <div class="row g-2" id="groupCondition">
+                  <div class="col-8">
+                    <label class="form-label small fw-semibold mb-1">Se (Condição)</label>
+                    <select id="ruleCondition" class="form-select form-select-sm">
+                      <option value="isOverdue">O prazo estiver vencido</option>
+                      <option value="dueInDays">Faltarem X dias p/ vencer</option>
+                      <option value="stagnantDays">Ficar parado por X dias</option>
+                      <option value="always">Sempre (Apenas Ordenação)</option>
+                    </select>
+                  </div>
+                  <div class="col-4" id="groupConditionValue">
+                    <label class="form-label small fw-semibold mb-1">Dias (N)</label>
+                    <input type="number" id="ruleConditionValue" class="form-control form-control-sm" value="3" min="0">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="form-label small fw-semibold mb-1">Então (Ação)</label>
+                  <select id="ruleAction" class="form-select form-select-sm">
+                    <option value="moveBoard">Mover processo para outro Board</option>
+                    <option value="cardAlert">Exibir alerta/badge no Card</option>
+                    <option value="notifyToast">Mostrar notificação na tela</option>
+                    <option value="setDueDate">Definir Prazo (+N dias úteis)</option>
+                    <option value="sortBoard">Ordenar cards deste Board</option>
+                  </select>
+                </div>
+
+                <!-- Campos condicionais da Ação -->
+                <div id="groupTargetBoard">
+                  <label class="form-label small fw-semibold mb-1">Board de Destino</label>
+                  <select id="ruleTargetBoard" class="form-select form-select-sm"></select>
+                </div>
+
+                <div id="groupActionDays" class="d-none">
+                  <label class="form-label small fw-semibold mb-1">Adicionar quantos dias úteis?</label>
+                  <input type="number" id="ruleActionDays" class="form-control form-control-sm" value="3" min="1">
+                  <div class="form-check mt-1">
+                    <input class="form-check-input" type="checkbox" id="ruleOnlyIfEmpty" checked>
+                    <label class="form-check-label small" for="ruleOnlyIfEmpty">Apenas se o prazo estiver vazio</label>
+                  </div>
+                </div>
+
+                <div id="groupActionMessage" class="d-none">
+                  <label class="form-label small fw-semibold mb-1">Texto da Mensagem / Alerta</label>
+                  <div class="input-group input-group-sm">
+                    <input type="text" id="ruleActionMessage" class="form-control" placeholder="Ex.: Cobrar assinatura!">
+                    <input type="color" id="ruleAlertColor" class="form-control form-control-color" value="#dc3545" title="Cor do alerta">
+                  </div>
+                </div>
+
+                <div id="groupSortCriteria" class="d-none">
+                  <label class="form-label small fw-semibold mb-1">Critério de Ordenação</label>
+                  <select id="ruleSortCriteria" class="form-select form-select-sm">
+                    <option value="az">Alfabética / Numérica (A → Z)</option>
+                    <option value="za">Alfabética / Numérica (Z → A)</option>
+                    <option value="dueDate">Data de Vencimento (Mais urgente primeiro)</option>
+                    <option value="stagnant">Tempo Parado (Mais antigo no topo)</option>
+                  </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-sm fw-semibold mt-2">
+                  <i class="fa-solid fa-plus me-1"></i> Salvar Regra
+                </button>
+              </form>
+            </div>
+
+            <!-- Coluna Direita: Lista de Regras Ativas -->
+            <div class="col-md-7">
+              <h6 class="fw-bold mb-3 text-uppercase small text-secondary">Regras Cadastradas</h6>
+              <div id="rulesListContainer" style="max-height: 420px; overflow-y: auto;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Novo Processo -->
   <div class="modal fade" id="createProcessModal" tabindex="-1">
     <div class="modal-dialog modal-sm modal-dialog-centered">
@@ -368,6 +487,7 @@
   <script src="js/bootstrap.min.js"></script>
   
   <script src="quick-tags-manager.js"></script>
+  <script src="kanban-automations.js"></script>
   <script src="kanban.js"></script>
   <script src="js/sweetalert2.min.js"></script>
   <script src="listTags.js"></script>

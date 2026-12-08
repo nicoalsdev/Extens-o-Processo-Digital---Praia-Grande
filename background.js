@@ -111,8 +111,8 @@ function openPopupForProcess(msg, sender) {
     chrome.windows.create({
         url: chrome.runtime.getURL("popup.html"),
         type: "popup",
-        width: 480,
-        height: 650
+        width: 400,
+        height: 580
     }, (win) => {
         if (!win || !win.tabs) return;
 

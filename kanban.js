@@ -4,7 +4,7 @@
  let autoRefreshListenerAttached = false;
 //LOAD
 
-const DEFAULT_SETTINGS = {
+ const DEFAULT_SETTINGS = {
     sortHomepage: true,
     sortFolders: true,
     showTags: true,
@@ -40,17 +40,17 @@ if (typeof chrome !== 'undefined' && chrome.storage) {
     });
 }
  // MOCK do storage (substitua por chrome.storage.local na extensão)
- const mockStorage = {
-   predefinedTags: [{}
+const mockStorage = {
+ predefinedTags: [{}
          /*
          name: "Em análise", color: "#0d6efd" },
          { name: "Em andamento", color: "#198754" },
          { name: "Concluído", color: "#6c757d"
          */
-   ],
-   processTags: {},
+ ],
+ processTags: {},
      // processData armazena dataPrazo, board e description (separado das tags)
-   processData: {}
+ processData: {}
 };
 
 let modalDirty = false;
@@ -63,7 +63,7 @@ function sortPredefinedTags(tags) {
 });
 }
 
-   
+
 
 // Abrir modal ao clicar no botão "+"
 document.addEventListener("click", (e) => {
@@ -130,7 +130,7 @@ if (!data.processTags) data.processTags = {};
     // 🔥 PEGAR A COR DO BOARD CORRETA
 const boardInfo = data.predefinedTags.find(
   b => b.name === board && b.showOnBoard
-  );
+);
 
 if (!boardInfo) {
   console.error("Board não encontrado:", board);
@@ -243,10 +243,10 @@ async function fixCorruptedKanbanData() {
     console.log(`✅ ${boardsToUpdateCount} processos corrigidos. Salvando no storage...`);
     
     await new Promise(resolve => {
-     (typeof chrome !== 'undefined' && chrome.storage.local) ? 
-     chrome.storage.local.set({ processData: processData, processTags: newProcessTags }, resolve) : 
-     resolve();
- });
+       (typeof chrome !== 'undefined' && chrome.storage.local) ? 
+       chrome.storage.local.set({ processData: processData, processTags: newProcessTags }, resolve) : 
+       resolve();
+   });
 
     console.log("🎉 CORREÇÃO CONCLUÍDA! O Kanban será re-inicializado.");
     
@@ -283,14 +283,14 @@ async function clearAllKanbanTasks() {
     console.log("✅ Limpando 'processData' (tasks/cards)...");
     
     await new Promise(resolve => {
-     (typeof chrome !== 'undefined' && chrome.storage.local) ? 
-     chrome.storage.local.set({ 
+       (typeof chrome !== 'undefined' && chrome.storage.local) ? 
+       chrome.storage.local.set({ 
                 processData: newProcessData, // Dados zerados
                 processTags: processTags,    // Tags mantidas
                 predefinedTags: predefinedTags // Tags pré-definidas mantidas
             }, resolve) : 
-     resolve();
- });
+       resolve();
+   });
 
     console.log("🎉 LIMPEZA CONCLUÍDA! O Kanban será re-inicializado, e todos os cards desaparecerão.");
     
@@ -336,14 +336,14 @@ async function fullKanbanCleanup() {
     console.log("✅ Limpeza concluída. Salvando no storage...");
     
     await new Promise(resolve => {
-     (typeof chrome !== 'undefined' && chrome.storage.local) ? 
-     chrome.storage.local.set({ 
+       (typeof chrome !== 'undefined' && chrome.storage.local) ? 
+       chrome.storage.local.set({ 
         processData: newProcessData, 
         processTags: newProcessTags, 
                 predefinedTags: predefinedTags // PRESERVADO!
             }, resolve) : 
-     resolve();
- });
+       resolve();
+   });
 
     console.log("🎉 LIMPEZA GERAL CONCLUÍDA! O Kanban será re-inicializado.");
     
@@ -385,13 +385,13 @@ async function renderBoardTime(processId) {
       <span class="text-muted small">Sem informação.</span>
     `;
     return;
-  }
+}
 
-  const entered = info.enteredBoardAt;
-  const dateStr = formatDateTime(entered);
-  const elapsed = formatElapsedTime(entered);
+const entered = info.enteredBoardAt;
+const dateStr = formatDateTime(entered);
+const elapsed = formatElapsedTime(entered);
 
-  container.innerHTML = `
+container.innerHTML = `
     <div class="section-label mb-2">Tempo no Board</div>
     <div class="mb-2">
       <div class="text-muted" style="font-size: 0.75rem;">Entrada nesta coluna</div>
@@ -403,7 +403,7 @@ async function renderBoardTime(processId) {
         <i class="fa-solid fa-stopwatch"></i> ${elapsed}
       </div>
     </div>
-  `;
+`;
 }
 
 
@@ -510,15 +510,15 @@ async function renderHistory(processId) {
   if (history.length === 0) {
     container.innerHTML = "<div class='py-1 text-muted'>Nenhum histórico registrado.</div>";
     return;
-  }
+}
 
-  const sorted = history.slice().sort((a, b) => b.date - a.date);
+const sorted = history.slice().sort((a, b) => b.date - a.date);
 
-  container.innerHTML = sorted.map(h => `
+container.innerHTML = sorted.map(h => `
     <div class="py-1 border-bottom border-light">
       <strong class="text-dark">${formatDateTime(h.date)}</strong> — ${h.action}
     </div>
-  `).join("");
+`).join("");
 }
 
 
@@ -676,14 +676,14 @@ document.addEventListener("keydown", e => {
       input.focus();
       input.value = "";
       document.getElementById("globalSearchResults").innerHTML = "";
-    }, { once: true });
+  }, { once: true });
 
     modal.show();
     return;
-  }
+}
 
   // 2. Atalho ESC -> Abre o modal de Tags Rápidas (apenas se nenhum outro modal/alerta estiver aberto)
-  document.addEventListener("keydown", (e) => {
+document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     // 1. Verifica modais abertos, em transição de fechamento ou o backdrop na tela
     const anyModalOpen = document.querySelector(".modal.show, .modal[style*='display: block'], .modal-backdrop");
@@ -692,20 +692,20 @@ document.addEventListener("keydown", e => {
     // Se houver qualquer modal, backdrop ou SweetAlert, apenas deixa fechar e interrompe
     if (anyModalOpen || swalOpen) {
       return;
-    }
+  }
 
-    e.preventDefault();
-    const quickTagsEl = document.getElementById("quickTagsModal");
-    if (quickTagsEl) {
+  e.preventDefault();
+  const quickTagsEl = document.getElementById("quickTagsModal");
+  if (quickTagsEl) {
       const quickTagsModal = bootstrap.Modal.getOrCreateInstance(quickTagsEl);
 
       quickTagsEl.addEventListener("shown.bs.modal", () => {
         document.getElementById("newTagName")?.focus();
-      }, { once: true });
+    }, { once: true });
 
       quickTagsModal.show();
-    }
   }
+}
 }, true); // <-- O 'true' (useCapture) garante que seu código rode ANTES do Bootstrap fechar o modal atual
 });
 
@@ -726,7 +726,7 @@ window.addEventListener("load", () => {
 
  // Função auxiliar: detectar se está em extensão
 function isExtensionEnv() {
-   return typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
+ return typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
 }
 
 async function getStorageData() {
@@ -750,75 +750,75 @@ async function getStorageData() {
 
 
 function renderGuide(boards) {
- const guide = document.getElementById("kanbanGuide");
- guide.innerHTML = "";
+   const guide = document.getElementById("kanbanGuide");
+   guide.innerHTML = "";
 
- boards.forEach(board => {
-   const item = document.createElement("div");
-   item.className = "kanban-guide-item";
+   boards.forEach(board => {
+     const item = document.createElement("div");
+     item.className = "kanban-guide-item";
 
-   item.innerHTML = `
+     item.innerHTML = `
    <span class="kanban-color-dot" style="background:${board.color}"></span>
    <span>${board.name}</span>
-   `;
+     `;
 
-   item.addEventListener("click", () => {
-     const target = document.querySelector(`.board[data-board="${board.name}"]`);
-     if (target) {
-       target.scrollIntoView({
-         behavior: "smooth",
-         block: "start",
-         inline: "center"
-     });
-   }
-});
+     item.addEventListener("click", () => {
+       const target = document.querySelector(`.board[data-board="${board.name}"]`);
+       if (target) {
+         target.scrollIntoView({
+           behavior: "smooth",
+           block: "start",
+           inline: "center"
+       });
+     }
+ });
 
-   guide.appendChild(item);
-});
+     guide.appendChild(item);
+ });
 }
 
 
 async function setStorageData(data) {
- if (isExtensionEnv()) {
-   return new Promise(resolve => {
-     chrome.storage.local.set(data, () => {
+   if (isExtensionEnv()) {
+     return new Promise(resolve => {
+       chrome.storage.local.set(data, () => {
                  //console.log("📦 Dados salvos em chrome.storage.local:", data);
-         resolve();
-     });
- });
-} else {
-   Object.assign(mockStorage, data);
+           resolve();
+       });
+   });
+ } else {
+     Object.assign(mockStorage, data);
          //console.log("💾 Salvo no mockStorage:", data);
-}
+ }
 }
 
  // === helper: obtém processNumber real para um processId (procura nas tags do processo)
 function getProcessNumberFor(processId, data) {
      // data = resultado de getStorageData()
- if (!data) return null;
+   if (!data) return null;
 
      // procura todas as tags desse processo
- const entries = Object.entries(data.processTags || {})
- .filter(([key]) => key.startsWith(processId + "-"));
+   const entries = Object.entries(data.processTags || {})
+   .filter(([key]) => key.startsWith(processId + "-"));
 
- if (entries.length) {
+   if (entries.length) {
          // ordena por timestamp (parte após o "-"), do mais novo para o mais velho
-     entries.sort((a, b) => {
-       const at = Number(a[0].split("-")[1]) || 0;
-       const bt = Number(b[0].split("-")[1]) || 0;
-       return bt - at;
-   });
-     const latestTag = entries[0][1];
+       entries.sort((a, b) => {
+         const at = Number(a[0].split("-")[1]) || 0;
+         const bt = Number(b[0].split("-")[1]) || 0;
+         return bt - at;
+     });
+       const latestTag = entries[0][1];
          // usa o processNumber da tag mais nova, se existir
-     if (latestTag && latestTag.processNumber) return latestTag.processNumber;
- }
+       if (latestTag && latestTag.processNumber) return latestTag.processNumber;
+   }
 
      // fallback para processData
- if (data.processData && data.processData[processId] && data.processData[processId].processNumber) {
-   return data.processData[processId].processNumber;
-}
+   if (data.processData && data.processData[processId] && data.processData[processId].processNumber) {
+     return data.processData[processId].processNumber;
+ }
 
-return null;
+ return null;
 }
 
 
@@ -832,7 +832,7 @@ async function updateTagOnBoardChange(
   newBoard,
   processNumber,
   options = {}
-  ) {
+) {
 
   const source = options.source || 'manual';
 
@@ -926,7 +926,7 @@ function renderBoards(boards) {
   // 🔒 Segurança extra: só boards válidos
   const validBoards = boards.filter(
     b => b && b.name && b.showOnBoard === true
-    );
+);
 
   validBoards.forEach(board => {
 
@@ -941,7 +941,7 @@ function renderBoards(boards) {
       "d-flex",
       "justify-content-between",
       "align-items-center"
-      );
+  );
 
     header.style.backgroundColor = board.color;
 
@@ -1022,13 +1022,22 @@ function renderBoards(boards) {
           newBoard,
           processNumber,
           { source: 'kanban' }
-          );
+      );
+
+      // 🤖 Dispara automações de entrada na coluna
+      if (typeof AutomationEngine !== "undefined") {
+          const ruleChanged = await AutomationEngine.runOnMoveRules(processId, newBoard);
+          if (ruleChanged) {
+            await init();
+            return;
+        }
+    }
 
         // 🔥 Garante permanência visual
-      evt.to.appendChild(evt.item);
+    evt.to.appendChild(evt.item);
 
-      computeLoadForecast();
-  }
+    computeLoadForecast();
+}
 });
 });
 }
@@ -1078,99 +1087,103 @@ return tasks;
 
 
 function getTwoBusinessDaysAhead() {
-   const date = new Date();
-   let daysToAdd = 2;
+ const date = new Date();
+ let daysToAdd = 2;
 
-   while (daysToAdd > 0) {
-     date.setDate(date.getDate() + 1);
-     const day = date.getDay();
+ while (daysToAdd > 0) {
+   date.setDate(date.getDate() + 1);
+   const day = date.getDay();
          if (day !== 0 && day !== 6) { // pula fim de semana
-           daysToAdd--;
-       }
-   }
-   date.setHours(0, 0, 0, 0);
-   return date;
-}
+             daysToAdd--;
+         }
+     }
+     date.setHours(0, 0, 0, 0);
+     return date;
+ }
 
  // RENDER TASKS em seus boards (usando processData para board e dataprazo/description)
- // RENDER TASKS em seus boards (usando processData para board e dataprazo/description)
-async function renderTasks(tasks, processData) {
-    // limpa listas
+ async function renderTasks(tasks, processData, visualAlerts = {}) {
+    // 1. Primeiro aguarda a leitura do storage
+    const subKanbanAll = await new Promise(resolve => {
+        if (typeof chrome !== "undefined" && chrome.storage?.local) {
+            chrome.storage.local.get(["subKanbanData"], res => resolve(res.subKanbanData || {}));
+        } else {
+            resolve({});
+        }
+    });
+
+    // 2. Só limpa os boards imediatamente antes de inserir os cards (evita duplicação por concorrência)
     document.querySelectorAll(".task-list").forEach(l => l.innerHTML = "");
 
+
     // helper: normaliza nomes (remove acentos, minuscula, trim)
-    function normalizeName(s){
-      if (!s) return "";
-      return s
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .toLowerCase();
-  }
-
-  const allBoards = [...document.querySelectorAll(".board")];
-
-  for (const task of tasks) {
-      let boardName = (processData && processData[task.processId] && processData[task.processId].board);
-
-    // 🔥 CORREÇÃO 1: Bloqueio imediato se o board estiver desativado
-      if (!view_board && (!boardName || boardName === "Em análise" || boardName === "Sem Board")) {
-        continue;
-    }
-    
-    if (!boardName) boardName = "Em análise";
-
-    let boardEl = allBoards.find(b => b.dataset.board === boardName);
-
-    if (!boardEl) {
-        const targetNorm = normalizeName(boardName);
-        boardEl = allBoards.find(b => normalizeName(b.dataset.board) === targetNorm);
+    function normalizeName(s) {
+        if (!s) return "";
+        return s
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .toLowerCase();
     }
 
-        // Se ainda não encontrou o board (ex: board deletado mas task ainda aponta pra ele)
+    const allBoards = [...document.querySelectorAll(".board")];
 
-    if (!boardEl) {
-        // Se view_board é false, NÃO permitimos fallback para o primeiro board da lista
-        if (!view_board) {
-            continue; // Ignora a task em vez de jogar no allBoards[0]
+    for (const task of tasks) {
+        let boardName = (processData && processData[task.processId] && processData[task.processId].board);
+
+        // 🔥 Bloqueio imediato se o board estiver desativado
+        if (!view_board && (!boardName || boardName === "Em análise" || boardName === "Sem Board")) {
+            continue;
         }
-        
-        boardEl = allBoards[0];
-        if (!boardEl) continue;
-    }
 
-    const taskList = boardEl.querySelector(".task-list");
-    if (!taskList) continue;
+        if (!boardName) boardName = "Em análise";
 
-    const prazo = processData?.[task.processId]?.dataPrazo || "";
-    const description = processData?.[task.processId]?.description || "";
+        let boardEl = allBoards.find(b => b.dataset.board === boardName);
 
-    let formattedDate = "";
+        if (!boardEl) {
+            const targetNorm = normalizeName(boardName);
+            boardEl = allBoards.find(b => normalizeName(b.dataset.board) === targetNorm);
+        }
+
+        if (!boardEl) {
+            if (!view_board) {
+                continue;
+            }
+            boardEl = allBoards[0];
+            if (!boardEl) continue;
+        }
+
+        const taskList = boardEl.querySelector(".task-list");
+        if (!taskList) continue;
+
+        const prazo = processData?.[task.processId]?.dataPrazo || "";
+        const description = processData?.[task.processId]?.description || "";
+
+        let formattedDate = "";
         let colortask = "#444A4F"; // padrão cinza
 
         chrome.storage.local.get(['userSettings', 'customTheme'], (data) => {
-        // Tenta pegar de 'customTheme' ou 'userSettings'
             const isDark = data.customTheme?.isDark || data.userSettings?.darkMode || false;
-            if(isDark=== false){colortask="#444A4F"}else{colortask="#fff"}
+            if (isDark === false) { colortask = "#444A4F"; } else { colortask = "#fff"; }
         });
 
         if (prazo) {
-          const parts = prazo.split('-').map(Number);
-          if (parts.length === 3) {
-            const expiryDate = new Date(parts[0], parts[1] - 1, parts[2]);
-            expiryDate.setHours(0, 0, 0, 0);
+            const parts = prazo.split('-').map(Number);
+            if (parts.length === 3) {
+                const expiryDate = new Date(parts[0], parts[1] - 1, parts[2]);
+                expiryDate.setHours(0, 0, 0, 0);
 
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const twoBusinessDaysAhead = getTwoBusinessDaysAhead();
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const twoBusinessDaysAhead = getTwoBusinessDaysAhead();
 
-            const day = String(expiryDate.getDate()).padStart(2, '0');
-            const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
-            const year = expiryDate.getFullYear();
-            formattedDate = `${day}/${month}/${year}`;
+                const day = String(expiryDate.getDate()).padStart(2, '0');
+                const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
+                const year = expiryDate.getFullYear();
+                formattedDate = `${day}/${month}/${year}`;
 
-            if (expiryDate.getTime() <= today.getTime()) {
+                if (expiryDate.getTime() <= today.getTime()) {
                     colortask = "#940D0D"; // vermelho - vencido
                 } else if (expiryDate.getTime() <= twoBusinessDaysAhead.getTime()) {
                     colortask = "#FF9900"; // amarelo - 2 dias úteis restantes
@@ -1180,116 +1193,123 @@ async function renderTasks(tasks, processData) {
             }
         }
 
+        // 📊 Indicador do Sub-Kanban (Empresas) - independente de ter prazo
+        const subStats = extractSubKanbanStats(subKanbanAll[task.processId]);
+        let subKanbanHtml = "";
+        if (subStats.total > 0) {
+            const pct = Math.round((subStats.done / subStats.total) * 100);
+            const isComplete = subStats.done === subStats.total;
+            const badgeClass = isComplete ? "bg-success-subtle text-success border-success" : "bg-primary-subtle text-primary border-primary";
+            subKanbanHtml = `
+                <div class="mt-1 pt-1 border-top border-light-subtle">
+                    <div class="d-flex justify-content-between align-items-center" style="font-size: 0.72rem;">
+                        <span class="badge border ${badgeClass} fw-semibold">
+                            <i class="fa-solid fa-building me-1"></i> ${subStats.done}/${subStats.total} empresas
+                        </span>
+                        <span class="text-muted fw-bold">${pct}%</span>
+                    </div>
+                    <div class="progress mt-1" style="height: 4px;">
+                        <div class="progress-bar ${isComplete ? "bg-success" : "bg-primary"}" style="width: ${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 🤖 Alertas visuais vindos do Motor de Automação
+        const cardAlerts = visualAlerts[task.processId] || [];
+        const alertsHtml = cardAlerts.map(a => `
+            <div class="mt-1 px-2 py-1 rounded text-white fw-semibold" style="background-color: ${a.color}; font-size: 0.7rem;">
+                <i class="fa-solid fa-bolt me-1"></i> ${a.message}
+            </div>
+        `).join("");
+
         // cria elementos
         const taskEl = document.createElement("div");
         taskEl.classList.add("task");
         taskEl.style.setProperty('border-left', `6px solid ${colortask}`, 'important');
-
         taskEl.dataset.processId = task.processId;
 
         taskEl.innerHTML = `
-        <div class="task-content" style="max-width: 100%; overflow: hidden;">
-        <span style="" class=''><strong>${task.processNumber || "(Sem número)"}</strong></span>
-          ${description ? `
-            <br>
-            <small class="text-secondary text-truncate d-inline-block w-100" title="${description}">
-                <i class="fa fa-quote-left"></i> ${description}
-            </small>
-            ` : ''}
-
-            ${formattedDate ? `
-            <br><i class="fa fa-calendar" aria-hidden="true"></i>
-            <small class="due-date">Prazo: ${formattedDate}</small>
+            <div class="task-content" style="max-width: 100%; overflow: hidden;">
+                <span><strong>${task.processNumber || "(Sem número)"}</strong></span>
+                ${description ? `
+                    <br>
+                    <small class="text-secondary text-truncate d-inline-block w-100" title="${description}">
+                        <i class="fa fa-quote-left"></i> ${description}
+                    </small>
                 ` : ''}
-        </div>
-            `;
+                ${formattedDate ? `
+                    <br><i class="fa fa-calendar" aria-hidden="true"></i>
+                    <small class="due-date">Prazo: ${formattedDate}</small>
+                ` : ''}
+                ${subKanbanHtml}
+                ${alertsHtml}
+            </div>
+        `;
 
-            taskEl.dataset.description = description;
-            taskEl.addEventListener("click", () =>
-              openModal(task, {
+        taskEl.dataset.description = description;
+        taskEl.addEventListener("click", () =>
+            openModal(task, {
                 dataPrazo: prazo,
                 description
             })
-              );
+        );
 
-            taskList.appendChild(taskEl);
-            updateTaskElement(task.processId, prazo, description);
-        }
+        taskList.appendChild(taskEl);
+        updateTaskElement(task.processId, prazo, description);
     }
-
-    document.getElementById("taskModal").addEventListener("hide.bs.modal", event => {
-      if (modalDirty) {
-    event.preventDefault(); // impede fechar
-    
-    Swal.fire({
-      title: "Descartar alterações?",
-      text: "Você fez alterações que não foram salvas.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Descartar",
-      cancelButtonText: "Voltar",
-      reverseButtons: true
-  }).then(result => {
-      if (result.isConfirmed) {
-        modalDirty = false;
-        const modalEl = document.getElementById("taskModal");
-        const modal = bootstrap.Modal.getInstance(modalEl);
-        modal.hide(); // agora fecha de verdade
-    }
-});
 }
-});
 
 
     let currentTask = null;
 
     function openModal(task, dataFromStorage = {}) {
-  currentTask = task;
-  document.getElementById("modalProcessId").textContent = task.processId;
-  document.getElementById("modalProcessNumber").textContent = task.processNumber || "(Sem número)";
-  document.getElementById("modalDataPrazo").value = dataFromStorage.dataPrazo || "";
-  document.getElementById("modalDescription").value = dataFromStorage.description || "";
-  
-  const modal = new bootstrap.Modal(document.getElementById("taskModal"));
-  modal.show();
+      currentTask = task;
+      document.getElementById("modalProcessId").textContent = task.processId;
+      document.getElementById("modalProcessNumber").textContent = task.processNumber || "(Sem número)";
+      document.getElementById("modalDataPrazo").value = dataFromStorage.dataPrazo || "";
+      document.getElementById("modalDescription").value = dataFromStorage.description || "";
+
+      const modal = new bootstrap.Modal(document.getElementById("taskModal"));
+      modal.show();
 
   // Reseta o collapse do histórico para fechado ao abrir
-  resetHistoryToggle();
+      resetHistoryToggle();
 
   // Renderiza as informações dinâmicas
-  renderTagsInsideModal(task.processId, task.processNumber);
-  renderHistory(task.processId);
-  renderBoardTime(task.processId);
+      renderTagsInsideModal(task.processId, task.processNumber);
+      renderHistory(task.processId);
+      renderBoardTime(task.processId);
 
-  modalDirty = false;
+      modalDirty = false;
 
-  const prazoInput = document.getElementById("modalDataPrazo");
-  const descInput = document.getElementById("modalDescription");
+      const prazoInput = document.getElementById("modalDataPrazo");
+      const descInput = document.getElementById("modalDescription");
 
   // Evita duplicar listeners se o modal abrir várias vezes
-  prazoInput.oninput = () => { modalDirty = true; };
-  descInput.oninput = () => { modalDirty = true; };
+      prazoInput.oninput = () => { modalDirty = true; };
+      descInput.oninput = () => { modalDirty = true; };
 
   // Configura o botão lateral "Gerenciar Empresas" (Sub-Kanban)
-  const btnSubKanban = document.getElementById("btn-abrir-subkanban");
-  if (btnSubKanban) {
-    btnSubKanban.onclick = async () => {
-      const processId = task.processId;
+      const btnSubKanban = document.getElementById("btn-abrir-subkanban");
+      if (btnSubKanban) {
+        btnSubKanban.onclick = async () => {
+          const processId = task.processId;
 
-      await new Promise(resolve => {
-        chrome.storage.local.get(['subKanbanData'], async (result) => {
-          let subKanbans = result.subKanbanData || {};
-          if (!subKanbans[processId]) {
-            subKanbans[processId] = {};
-            await new Promise(r => chrome.storage.local.set({ subKanbanData: subKanbans }, r));
-          }
-          resolve();
+          await new Promise(resolve => {
+            chrome.storage.local.get(['subKanbanData'], async (result) => {
+              let subKanbans = result.subKanbanData || {};
+              if (!subKanbans[processId]) {
+                subKanbans[processId] = {};
+                await new Promise(r => chrome.storage.local.set({ subKanbanData: subKanbans }, r));
+            }
+            resolve();
         });
-      });
+        });
 
-      const url = chrome.runtime.getURL(`kanban_processo.html?processId=${processId}&processNumber=${encodeURIComponent(task.processNumber)}`);
-      window.open(url, '_blank');
-    };
+          const url = chrome.runtime.getURL(`kanban_processo.html?processId=${processId}&processNumber=${encodeURIComponent(task.processNumber)}`);
+          window.open(url, '_blank');
+      };
   }
 }
 
@@ -1311,25 +1331,25 @@ async function renderTagsInsideModal(processId, processNumber) {
     gearBtn.title = isManual ? "Processos manuais não podem ser editados" : "Gerenciar Tags";
     gearBtn.style.opacity = isManual ? "0.4" : "1";
     gearBtn.style.cursor = isManual ? "not-allowed" : "pointer";
-  }
+}
 
-  const tagsForProcess = Object.entries(processTags)
-    .filter(([key]) => key.startsWith(processId + "-") || key.startsWith(processId + "_"))
-    .map(([key, tag]) => ({ id: key, name: tag.name, color: tag.color }));
+const tagsForProcess = Object.entries(processTags)
+.filter(([key]) => key.startsWith(processId + "-") || key.startsWith(processId + "_"))
+.map(([key, tag]) => ({ id: key, name: tag.name, color: tag.color }));
 
-  container.innerHTML = "";
+container.innerHTML = "";
 
-  if (tagsForProcess.length === 0) {
+if (tagsForProcess.length === 0) {
     container.innerHTML = '<span class="text-muted small">Sem etiquetas vinculadas.</span>';
-  } else {
+} else {
     tagsForProcess.forEach(tag => {
       const tagSpan = document.createElement("span");
       tagSpan.className = "badge rounded-pill px-3 py-1 fw-semibold text-white shadow-sm";
       tagSpan.style.backgroundColor = tag.color || "#0dcaf0";
       tagSpan.textContent = tag.name;
       container.appendChild(tagSpan);
-    });
-  }
+  });
+}
 }
 
 
@@ -1337,7 +1357,7 @@ async function renderTagsInsideModal(processId, processNumber) {
  // =============================================================
  // RENDERIZA AS TAGS DO PROCESSO DENTRO DO MODAL
  // =============================================================
-  async function renderTagsInsideModal(processId, processNumber) {
+async function renderTagsInsideModal(processId, processNumber) {
     const container = document.getElementById("tagsListModal");
     if (!container) return;
 
@@ -1400,24 +1420,24 @@ async function renderTagsInsideModal(processId, processNumber) {
  // BOTÃO ABRIR PROCESSO — Abre a URL do processo em nova aba
  // =============================================================
 document.getElementById("openProcessBtn").addEventListener("click", () => {
-   if (!currentTask) return;
-   const processNumber = currentTask.processNumber || "";
-   const processId = currentTask.processId;
+ if (!currentTask) return;
+ const processNumber = currentTask.processNumber || "";
+ const processId = currentTask.processId;
 
      // Monte sua URL conforme o sistema que usa
-   const url = `https://processodigital.praiagrande.sp.gov.br/processo/${processId}`;
-   window.open(url, "_blank");
+ const url = `https://processodigital.praiagrande.sp.gov.br/processo/${processId}`;
+ window.open(url, "_blank");
 });
 
 document.getElementById("SearchProcessBtn").addEventListener("click", () => {
-   if (!currentTask) return;
-   const processNumber = currentTask.processNumber || "";
-   const procss = processNumber.split("/");
-   const processId = currentTask.processId;
+ if (!currentTask) return;
+ const processNumber = currentTask.processNumber || "";
+ const procss = processNumber.split("/");
+ const processId = currentTask.processId;
 
      // Monte sua URL conforme o sistema que usa
-   const url = chrome.runtime.getURL(`lista_assinador.html?busca=${procss[0]}`);;
-   window.open(url, "_blank");
+ const url = chrome.runtime.getURL(`lista_assinador.html?busca=${procss[0]}`);;
+ window.open(url, "_blank");
 });
 
 
@@ -1532,37 +1552,37 @@ document.querySelector("#taskModal .btn-close")?.click();
 
 
 function updateTaskElement(processId, dataPrazo, description) {
-   const taskEl = document.querySelector(`.task[data-process-id="${processId}"]`);
-   if (!taskEl) {
-     console.warn("❌ Task não encontrada para processId:", processId);
-     return;
- }
+ const taskEl = document.querySelector(`.task[data-process-id="${processId}"]`);
+ if (!taskEl) {
+   console.warn("❌ Task não encontrada para processId:", processId);
+   return;
+}
 
      //console.log("✅ Atualizando task:", processId, "com prazo:", dataPrazo);
 
      // Atualiza a descrição no dataset (mantém compatível com modal)
- taskEl.dataset.description = description || "";
+taskEl.dataset.description = description || "";
 
- let formattedDate = "";
- let colortask = "#6c757d";
+let formattedDate = "";
+let colortask = "#6c757d";
 
- if (dataPrazo) {
-   const parts = dataPrazo.split('-').map(Number);
-   if (parts.length === 3) {
-     const expiryDate = new Date(parts[0], parts[1] - 1, parts[2]);
-     expiryDate.setHours(0, 0, 0, 0);
+if (dataPrazo) {
+ const parts = dataPrazo.split('-').map(Number);
+ if (parts.length === 3) {
+   const expiryDate = new Date(parts[0], parts[1] - 1, parts[2]);
+   expiryDate.setHours(0, 0, 0, 0);
 
-     const today = new Date();
-     today.setHours(0, 0, 0, 0);
+   const today = new Date();
+   today.setHours(0, 0, 0, 0);
 
-     const twoBusinessDaysAhead = getTwoBusinessDaysAhead();
+   const twoBusinessDaysAhead = getTwoBusinessDaysAhead();
 
-     const day = String(expiryDate.getDate()).padStart(2, '0');
-     const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
-     const year = expiryDate.getFullYear();
-     formattedDate = `${day}/${month}/${year}`;
+   const day = String(expiryDate.getDate()).padStart(2, '0');
+   const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
+   const year = expiryDate.getFullYear();
+   formattedDate = `${day}/${month}/${year}`;
 
-     if (expiryDate.getTime() <= today.getTime()) {
+   if (expiryDate.getTime() <= today.getTime()) {
                  colortask = "#dc3545"; // vencido - vermelho
              } else if (expiryDate.getTime() <= twoBusinessDaysAhead.getTime()) {
                  colortask = "#ffc107"; // expira em até 2 dias úteis - amarelo
@@ -1580,25 +1600,25 @@ function updateTaskElement(processId, dataPrazo, description) {
      // Atualiza ou cria o elemento que exibe o prazo
      let dueDateEl = taskEl.querySelector(".due-date");
      if (!dueDateEl) {
-       dueDateEl = document.createElement("div");
-       dueDateEl.className = "due-date small text-muted";
-       taskEl.appendChild(dueDateEl);
-   }
+         dueDateEl = document.createElement("div");
+         dueDateEl.className = "due-date small text-muted";
+         taskEl.appendChild(dueDateEl);
+     }
 
-   dueDateEl.textContent = formattedDate ? `Prazo: ${formattedDate}` : "";
-}
+     dueDateEl.textContent = formattedDate ? `Prazo: ${formattedDate}` : "";
+ }
 
 
-const collapseHistoricoEl = document.getElementById("collapseHistorico");
-const historyToggleLabel = document.getElementById("historyToggleLabel");
+ const collapseHistoricoEl = document.getElementById("collapseHistorico");
+ const historyToggleLabel = document.getElementById("historyToggleLabel");
 
-if (collapseHistoricoEl && historyToggleLabel) {
+ if (collapseHistoricoEl && historyToggleLabel) {
   collapseHistoricoEl.addEventListener("show.bs.collapse", () => {
     historyToggleLabel.innerHTML = 'Ocultar <i class="fa-solid fa-chevron-up ms-1" style="font-size: 0.7rem;"></i>';
-  });
+});
   collapseHistoricoEl.addEventListener("hide.bs.collapse", () => {
     historyToggleLabel.innerHTML = 'Expandir <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.7rem;"></i>';
-  });
+});
 }
 
 function resetHistoryToggle() {
@@ -1606,13 +1626,13 @@ function resetHistoryToggle() {
     const bsCollapse = bootstrap.Collapse.getInstance(collapseHistoricoEl);
     if (bsCollapse) {
       bsCollapse.hide();
-    } else {
+  } else {
       collapseHistoricoEl.classList.remove("show");
-    }
   }
-  if (historyToggleLabel) {
+}
+if (historyToggleLabel) {
     historyToggleLabel.innerHTML = 'Expandir <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.7rem;"></i>';
-  }
+}
 }
 
 
@@ -1651,7 +1671,7 @@ async function verificarTramitesProcessos() {
             
             // Valida se o retorno é um array válido e possui elementos
             if (Array.isArray(historicoJson) && historicoJson.length > 0) {
-                
+
                 // O primeiro item [0] é o trâmite mais recente (onde o processo está agora)
                 const ultimoTramite = historicoJson[0];
                 const nomeLocalAtual = ultimoTramite.nomeLocalAtual;
@@ -1786,22 +1806,34 @@ for (const task of tasks) {
     }
 }
 
-     // 🔹 Atualiza storage local com possíveis ajustes
-await setStorageData({
-   processData
-});
+ // 🔹 Atualiza storage local com possíveis ajustes
+    await setStorageData({
+        processData
+    });
 
-     // 🔹 Renderiza a interface
-renderBoards(predefined);
+    // 🤖 Executa regras de estado (vencimentos, estagnação, movimentação automática e ordenação)
+    let automationResult = { movedAny: false, visualAlerts: {}, sortRules: [] };
+    if (typeof AutomationEngine !== "undefined") {
+        automationResult = await AutomationEngine.runStateRules();
+        if (automationResult.movedAny) {
+            const refreshed = await getStorageData();
+            Object.assign(processData, refreshed.processData || {});
+        }
+    }
 
+    // 🔹 Renderiza a interface uma única vez
+    renderBoards(predefined);
+    await renderTasks(tasks, processData, automationResult.visualAlerts);
 
-await renderTasks(tasks, processData);
-computeLoadForecast();
+    // Aplica regras de ordenação (A-Z, Vencimento, Tempo Parado) nas colunas configuradas
+    if (typeof AutomationEngine !== "undefined" && automationResult.sortRules.length > 0) {
+        AutomationEngine.applyBoardSorting(automationResult.sortRules, processData);
+    }
 
+    computeLoadForecast();
+    verificarTramitesProcessos();
+    enableAutoRefresh();
 
-verificarTramitesProcessos();
-     // 🚀 SOLUÇÃO: Ativa o listener de refresh automático
-enableAutoRefresh();
 }
 
 
@@ -1846,16 +1878,16 @@ function inject_scroll(){
     // Continua animando enquanto não chegar bem perto do alvo
     if (Math.abs(targetScroll - currentScroll) > 0.5) {
       requestAnimationFrame(animarScroll);
-    } else {
+  } else {
       currentScroll = targetScroll;
       document.documentElement.scrollLeft = currentScroll;
       document.body.scrollLeft = currentScroll;
       isAnimating = false;
-    }
   }
+}
 
   // 2. Intercepta a rodinha do mouse
-  window.addEventListener("wheel", (e) => {
+window.addEventListener("wheel", (e) => {
     if (document.querySelector(".modal.show, .swal2-container")) return;
 
     if (e.deltaY !== 0) {
@@ -1865,7 +1897,7 @@ function inject_scroll(){
       const maxScroll = Math.max(
         document.documentElement.scrollWidth,
         document.body.scrollWidth
-      ) - window.innerWidth;
+    ) - window.innerWidth;
 
       // Soma o movimento multiplicado e trava entre 0 e o limite máximo
       targetScroll += e.deltaY * MULTIPLICADOR;
@@ -1875,95 +1907,126 @@ function inject_scroll(){
       if (!isAnimating) {
         isAnimating = true;
         requestAnimationFrame(animarScroll);
-      }
     }
-  }, { passive: false });
+}
+}, { passive: false });
 
-  console.log("✅ Scroll Horizontal turbinado e suave ativado!");
+console.log("✅ Scroll Horizontal turbinado e suave ativado!");
 }
 
+
+function extractSubKanbanStats(subData) {
+  if (!subData || typeof subData !== "object") return { total: 0, done: 0 };
+
+  let items = [];
+  if (Array.isArray(subData)) {
+    items = subData;
+} else if (Array.isArray(subData.empresas)) {
+    items = subData.empresas;
+} else if (Array.isArray(subData.cards)) {
+    items = subData.cards;
+} else {
+    // Caso seja um objeto indexado por ID/CNPJ
+    items = Object.values(subData).filter(v => v && typeof v === "object" && !Array.isArray(v));
+}
+
+const total = items.length;
+if (total === 0) return { total: 0, done: 0 };
+
+const doneKeywords = ["assinado", "assinada", "concluido", "concluído", "finalizado", "finalizada", "ok", "entregue"];
+const done = items.filter(item => {
+    if (item.completed === true || item.assinado === true || item.concluido === true) return true;
+    const statusText = String(item.status || item.board || item.coluna || item.etapa || "").toLowerCase();
+    return doneKeywords.some(kw => statusText.includes(kw));
+}).length;
+
+return { total, done };
+}
 
 
 // kanban.js
 
 function enableAutoRefresh() {
+  // 🔒 Garante que o listener seja anexado APENAS UMA VEZ
+  if (autoRefreshListenerAttached) return;
+  autoRefreshListenerAttached = true;
 
   if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
-
     chrome.storage.onChanged.addListener(async (changes, areaName) => {
       if (areaName !== "local") return;
+
+      // Ignora se nenhuma chave relevante dos cards mudou
+      if (!changes.processTags && !changes.processData && !changes.predefinedTags && !changes.subKanbanData) {
+        return;
+      }
 
       const modalEl = document.getElementById("taskModal");
       const isModalOpen = modalEl && modalEl.classList.contains("show") && currentTask;
 
-            // Atualiza apenas o modal
       if (isModalOpen && changes.processTags) {
-          renderTagsInsideModal(currentTask.processId, currentTask.processNumber,currentTask.type);
-          renderHistory(currentTask.processId);
-          renderBoardTime(currentTask.processId);
+        renderTagsInsideModal(currentTask.processId, currentTask.processNumber, currentTask.type);
+        renderHistory(currentTask.processId);
+        renderBoardTime(currentTask.processId);
       }
 
-            // 🔥 SINCRONIZAÇÃO TAG → BOARD
+      // 🔥 SINCRONIZAÇÃO TAG → BOARD
       if (changes.processTags) {
-          const data = await getStorageData();
+        const data = await getStorageData();
+        let boardUpdated = false;
 
-          for (const [fullKey, tag] of Object.entries(data.processTags || {})) {
-            const [processId] = fullKey.split("-");
+        for (const [fullKey, tag] of Object.entries(data.processTags || {})) {
+          const [processId] = fullKey.split("-");
+          if (!tag.isBoardTag) continue;
 
-                    // verifica se a tag corresponde a um board existente
-            if (!tag.isBoardTag) continue;
+          const boardObj = (data.predefinedTags || []).find(b => b.name === tag.name);
+          if (!boardObj) continue;
 
-                    // ✔ Só sincronizar se for realmente uma tag de board
-            const boardObj = (data.predefinedTags || []).find(b => b.name === tag.name);
-            if (!boardObj) continue;
-
-            if (!data.processData[processId]) {
-              data.processData[processId] = {};
+          if (!data.processData[processId]) {
+            data.processData[processId] = {};
           }
 
-                    // se já está correto, pula
           if (data.processData[processId].board === boardObj.name) continue;
 
-                    // atualiza board
           data.processData[processId].board = boardObj.name;
           data.processData[processId].enteredBoardAt = Date.now();
           data.processData[processId].lastMove = Date.now();
 
           if (!data.processData[processId].history) {
-              data.processData[processId].history = [];
+            data.processData[processId].history = [];
           }
 
           data.processData[processId].history.push({
-              date: Date.now(),
-              action: `Board atualizado automaticamente para '${boardObj.name}' devido à tag.`
+            date: Date.now(),
+            action: `Board atualizado automaticamente para '${boardObj.name}' devido à tag.`
           });
+          boardUpdated = true;
+        }
+
+        if (boardUpdated) {
+          await setStorageData({ processData: data.processData });
+        }
       }
 
-      await setStorageData({ processData: data.processData });
-  }
-
-            // 🔄 Atualização automática do Kanban
-  if (isRefreshing) return;
-
-  isRefreshing = true;
-  init().then(() => {
-      setTimeout(() => (isRefreshing = false), 200);
-  });
-
-});
-
-} else {
-
-        // modo Mock — não gera loop
-    setInterval(() => {
+      // 🔄 Atualização automática do Kanban (com trava)
       if (isRefreshing) return;
-
       isRefreshing = true;
-      init().then(() => {
-        isRefreshing = false;
+      try {
+        await init();
+      } finally {
+        setTimeout(() => (isRefreshing = false), 300);
+      }
     });
-  }, 1500);
-}
+  } else {
+    setInterval(async () => {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      try {
+        await init();
+      } finally {
+        isRefreshing = false;
+      }
+    }, 1500);
+  }
 }
 
 
@@ -1973,7 +2036,7 @@ const kanbanTagsManager = initQuickTagsManager('kanbanQuickTagsContainer', {
   maxHeight: '360px',
   onUpdate: async () => {
     await init(); // Recarrega colunas e guia lateral do Kanban imediatamente
-  }
+}
 });
 
 document.getElementById('quickTagsModal')?.addEventListener('show.bs.modal', () => {
