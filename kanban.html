@@ -170,6 +170,45 @@
       border-color: #0d6efd !important;
       box-shadow: 0 6px 14px rgba(13, 110, 253, 0.12) !important;
     }
+    /* Switch personalizado (mesmo padrão do settings.html) */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 45px;
+      height: 25px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 25px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 17px;
+      width: 17px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    .switch input:checked + .slider {
+      background-color: #1976d2;
+    }
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
   </style>
 </head>
 <body>
@@ -460,7 +499,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
         <div class="modal-body p-4 d-flex flex-column gap-4">
-
+          <!-- Controle 3: Exibir Board Em Análise -->
           <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
             <div>
               <label for="showBoardEmAnaliseSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
@@ -470,9 +509,42 @@
                 Exibe a coluna padrão para processos sem etiqueta de board.
               </span>
             </div>
-            <div class="form-check form-switch m-0">
-              <input class="form-check-input" type="checkbox" role="switch" id="showBoardEmAnaliseSwitch" style="width: 2.5em; height: 1.25em; cursor: pointer;" checked>
+            <label class="switch m-0">
+              <input type="checkbox" id="showBoardEmAnaliseSwitch" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- Controle 4: Exibir Progress Bar nos Cards (Tasks) -->
+          <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
+            <div>
+              <label for="showTaskProgressSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
+                <i class="fa-solid fa-bars-progress text-success me-1"></i> Progresso nos Cards
+              </label>
+              <span class="text-muted" style="font-size: 0.72rem;">
+                Exibe a barra de progresso e o contador (ex: 5/8) nos cards do Kanban.
+              </span>
             </div>
+            <label class="switch m-0">
+              <input type="checkbox" id="showTaskProgressSwitch" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <!-- Controle 5: Exibir Lista de Empresas no Modal -->
+          <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
+            <div>
+              <label for="showModalCompaniesSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
+                <i class="fa-solid fa-building text-info me-1"></i> Listar Empresas no Modal
+              </label>
+              <span class="text-muted" style="font-size: 0.72rem;">
+                Mostra a lista detalhada das empresas abaixo da barra de progresso no modal.
+              </span>
+            </div>
+            <label class="switch m-0">
+              <input type="checkbox" id="showModalCompaniesSwitch" checked>
+              <span class="slider"></span>
+            </label>
           </div>
           
           <!-- Controle 1: Escala do Board -->
@@ -492,6 +564,7 @@
               <span>130% (Ampliado)</span>
             </div>
           </div>
+        
 
           <!-- Controle 2: Escala dos Modais -->
           <div class="bg-white p-3 rounded-3 border">
@@ -583,6 +656,7 @@
                     <option value="notifyToast">Mostrar notificação na tela</option>
                     <option value="setDueDate">Definir Prazo (+N dias úteis)</option>
                     <option value="sortBoard">Ordenar cards deste Board</option>
+                    <option value="hideWhenEmpty">Ocultar Board quando estiver vazio (sem tags)</option>
                   </select>
                 </div>
 

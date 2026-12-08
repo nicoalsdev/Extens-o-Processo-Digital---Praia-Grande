@@ -4,14 +4,16 @@ const DisplaySettingsManager = {
   defaults: {
     boardScale: 1,
     modalScale: 1,
-    showBoard: true
+    showBoard: true,
+    showTaskProgress: true,
+    showModalCompanies: true
   },
 
   async init() {
     const saved = await this.load();
     this.applyBoardScale(saved.boardScale);
     this.applyModalScale(saved.modalScale);
-    this.applyShowBoardUI(saved.showBoard);
+    this.applySwitchesUI(saved);
     this.bindEvents(saved);
   },
 
@@ -24,7 +26,9 @@ const DisplaySettingsManager = {
           resolve({
             boardScale: display.boardScale ?? this.defaults.boardScale,
             modalScale: display.modalScale ?? this.defaults.modalScale,
-            showBoard: typeof user.showBoard !== "undefined" ? user.showBoard : this.defaults.showBoard
+            showBoard: typeof user.showBoard !== "undefined" ? user.showBoard : this.defaults.showBoard,
+            showTaskProgress: display.showTaskProgress ?? this.defaults.showTaskProgress,
+            showModalCompanies: display.showModalCompanies ?? this.defaults.showModalCompanies
           });
         });
       });
@@ -38,7 +42,9 @@ const DisplaySettingsManager = {
         chrome.storage.local.set({
           kanbanDisplaySettings: {
             boardScale: settings.boardScale,
-            modalScale: settings.modalScale
+            modalScale: settings.modalScale,
+            showTaskProgress: settings.showTaskProgress,
+            showModalCompanies: settings.showModalCompanies
           }
         }, resolve);
       });
@@ -86,9 +92,14 @@ const DisplaySettingsManager = {
     if (input) input.value = scale;
   },
 
-  applyShowBoardUI(showBoard) {
-    const toggle = document.getElementById("showBoardEmAnaliseSwitch");
-    if (toggle) toggle.checked = Boolean(showBoard);
+  applySwitchesUI(settings) {
+    const boardToggle = document.getElementById("showBoardEmAnaliseSwitch");
+    const progressToggle = document.getElementById("showTaskProgressSwitch");
+    const companiesToggle = document.getElementById("showModalCompaniesSwitch");
+
+    if (boardToggle) boardToggle.checked = Boolean(settings.showBoard);
+    if (progressToggle) progressToggle.checked = Boolean(settings.showTaskProgress);
+    if (companiesToggle) companiesToggle.checked = Boolean(settings.showModalCompanies);
   },
 
   bindEvents(currentSettings) {
@@ -97,6 +108,8 @@ const DisplaySettingsManager = {
     const boardInput = document.getElementById("boardScaleRange");
     const modalInput = document.getElementById("modalScaleRange");
     const showBoardSwitch = document.getElementById("showBoardEmAnaliseSwitch");
+    const showProgressSwitch = document.getElementById("showTaskProgressSwitch");
+    const showCompaniesSwitch = document.getElementById("showModalCompaniesSwitch");
     const resetBtn = document.getElementById("resetDisplaySettingsBtn");
 
     boardInput?.addEventListener("input", async (e) => {
@@ -116,15 +129,28 @@ const DisplaySettingsManager = {
       await this.saveShowBoard(state.showBoard);
     });
 
+    showProgressSwitch?.addEventListener("change", async (e) => {
+      state.showTaskProgress = e.target.checked;
+      await this.saveDisplay(state);
+      if (typeof init === "function") await init();
+    });
+
+    showCompaniesSwitch?.addEventListener("change", async (e) => {
+      state.showModalCompanies = e.target.checked;
+      await this.saveDisplay(state);
+      if (typeof currentTask !== "undefined" && currentTask && typeof renderSubKanbanInModal === "function") {
+        renderSubKanbanInModal(currentTask.processId);
+      }
+    });
+
     resetBtn?.addEventListener("click", async () => {
-      state.boardScale = 1;
-      state.modalScale = 1;
-      state.showBoard = true;
+      Object.assign(state, this.defaults);
       this.applyBoardScale(1);
       this.applyModalScale(1);
-      this.applyShowBoardUI(true);
+      this.applySwitchesUI(state);
       await this.saveDisplay(state);
       await this.saveShowBoard(true);
+      if (typeof init === "function") await init();
     });
   }
 };

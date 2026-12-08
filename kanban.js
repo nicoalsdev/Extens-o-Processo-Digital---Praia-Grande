@@ -1030,8 +1030,12 @@ function renderBoards(boards) {
           if (ruleChanged) {
             await init();
             return;
-        }
-    }
+          }
+          const stateCheck = await AutomationEngine.runStateRules();
+          if (stateCheck.hideEmptyBoards?.length > 0) {
+            AutomationEngine.applyBoardVisibility(stateCheck.hideEmptyBoards);
+          }
+      }
 
         // 🔥 Garante permanência visual
     evt.to.appendChild(evt.item);
@@ -1103,12 +1107,18 @@ function getTwoBusinessDaysAhead() {
 
  // RENDER TASKS em seus boards (usando processData para board e dataprazo/description)
 async function renderTasks(tasks, processData, visualAlerts = {}) {
-    // 1. Primeiro aguarda a leitura do storage
-    const subKanbanAll = await new Promise(resolve => {
+    // 1. Primeiro aguarda a leitura do storage (sub-kanban + preferências de exibição)
+    const { subKanbanAll, showTaskProgress } = await new Promise(resolve => {
         if (typeof chrome !== "undefined" && chrome.storage?.local) {
-            chrome.storage.local.get(["subKanbanData"], res => resolve(res.subKanbanData || {}));
+            chrome.storage.local.get(["subKanbanData", "kanbanDisplaySettings"], res => {
+                const display = res.kanbanDisplaySettings || {};
+                resolve({
+                    subKanbanAll: res.subKanbanData || {},
+                    showTaskProgress: display.showTaskProgress !== false
+                });
+            });
         } else {
-            resolve({});
+            resolve({ subKanbanAll: {}, showTaskProgress: true });
         }
     });
 
@@ -1195,7 +1205,7 @@ async function renderTasks(tasks, processData, visualAlerts = {}) {
         // 📊 Indicador minimalista do Sub-Kanban no Card (apenas barra + 5/8)
         const subStats = extractSubKanbanStats(subKanbanAll[task.processId]);
         let subKanbanHtml = "";
-        if (subStats.total > 0) {
+        if (showTaskProgress && subStats.total > 0) {
             const pct = Math.round((subStats.done / subStats.total) * 100);
             const isComplete = subStats.done === subStats.total;
             subKanbanHtml = `
@@ -1818,12 +1828,17 @@ for (const task of tasks) {
     }
 
     // 🔹 Renderiza a interface uma única vez
-    renderBoards(predefined);
+   renderBoards(predefined);
     await renderTasks(tasks, processData, automationResult.visualAlerts);
 
     // Aplica regras de ordenação (A-Z, Vencimento, Tempo Parado) nas colunas configuradas
-    if (typeof AutomationEngine !== "undefined" && automationResult.sortRules.length > 0) {
+    if (typeof AutomationEngine !== "undefined" && automationResult.sortRules?.length > 0) {
         AutomationEngine.applyBoardSorting(automationResult.sortRules, processData);
+    }
+
+    // Oculta boards vazios configurados nas regras de automação
+    if (typeof AutomationEngine !== "undefined" && automationResult.hideEmptyBoards?.length > 0) {
+        AutomationEngine.applyBoardVisibility(automationResult.hideEmptyBoards);
     }
 
     computeLoadForecast();
@@ -2019,15 +2034,22 @@ async function renderSubKanbanInModal(processId) {
   const rowEl = document.getElementById("modalSubKanbanRow");
   const counterEl = document.getElementById("modalSubKanbanCounter");
   const progressEl = document.getElementById("modalSubKanbanProgress");
+  const progressContainerEl = progressEl?.parentElement;
   const listEl = document.getElementById("modalSubKanbanList");
 
   if (!rowEl || !listEl) return;
 
-  const subKanbanAll = await new Promise(resolve => {
+  const { subKanbanAll, showModalCompanies } = await new Promise(resolve => {
     if (typeof chrome !== "undefined" && chrome.storage?.local) {
-      chrome.storage.local.get(["subKanbanData"], res => resolve(res.subKanbanData || {}));
+      chrome.storage.local.get(["subKanbanData", "kanbanDisplaySettings"], res => {
+        const display = res.kanbanDisplaySettings || {};
+        resolve({
+          subKanbanAll: res.subKanbanData || {},
+          showModalCompanies: display.showModalCompanies !== false
+        });
+      });
     } else {
-      resolve({});
+      resolve({ subKanbanAll: {}, showModalCompanies: true });
     }
   });
 
@@ -2045,12 +2067,22 @@ async function renderSubKanbanInModal(processId) {
   const pct = Math.round((doneCount / totalCount) * 100);
   const isComplete = doneCount === totalCount;
 
-  // Atualiza contador e barra de progresso
+  // Barra de progresso e contador sempre aparecem no modal quando há empresas
   counterEl.textContent = `${doneCount}/${totalCount} (${pct}%)`;
   counterEl.className = `badge border fw-semibold ${isComplete ? "bg-success-subtle text-success border-success" : "bg-primary-subtle text-primary border-primary"}`;
 
   progressEl.style.width = `${pct}%`;
   progressEl.className = `progress-bar ${isComplete ? "bg-success" : "bg-primary"}`;
+
+  // Controla apenas a exibição da lista de empresas conforme o switch
+  if (!showModalCompanies) {
+    listEl.classList.add("d-none");
+    if (progressContainerEl) progressContainerEl.classList.remove("mb-3");
+    return;
+  }
+
+  listEl.classList.remove("d-none");
+  if (progressContainerEl) progressContainerEl.classList.add("mb-3");
 
   // Ordena: pendentes primeiro (para destacar o que falta), depois alfabética
   items.sort((a, b) => {
@@ -2065,10 +2097,9 @@ async function renderSubKanbanInModal(processId) {
           <i class="fa-solid ${emp.isDone ? "fa-circle-check text-success" : "fa-clock text-warning"} me-1"></i>
           ${emp.name}
         </div>
-        ${(emp.cnpj || emp.obs) ? `
+        ${emp.extraInfo ? `
           <div class="text-muted text-truncate" style="font-size: 0.72rem;">
-            ${emp.cnpj ? `<span class="font-monospace me-2">${emp.cnpj}</span>` : ""}
-            ${emp.obs ? `<span>${emp.obs}</span>` : ""}
+            ${emp.extraInfo}
           </div>
         ` : ""}
       </div>

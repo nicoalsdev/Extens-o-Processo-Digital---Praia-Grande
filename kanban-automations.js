@@ -123,6 +123,7 @@ const AutomationEngine = {
     let movedAny = false;
     const visualAlerts = {};
     const sortRules = [];
+    const hideEmptyBoards = [];
     const toastMessages = [];
 
     for (const rule of activeRules) {
@@ -131,6 +132,11 @@ const AutomationEngine = {
           board: rule.sourceBoard,
           criteria: rule.sortCriteria || "az"
         });
+        continue;
+      }
+
+      if (rule.action === "hideWhenEmpty") {
+        hideEmptyBoards.push(rule.sourceBoard);
         continue;
       }
 
@@ -209,7 +215,7 @@ const AutomationEngine = {
       });
     }
 
-    return { movedAny, visualAlerts, sortRules };
+      return { movedAny, visualAlerts, sortRules, hideEmptyBoards };
   },
 
 
@@ -259,6 +265,34 @@ const AutomationEngine = {
     });
   },
 
+// 4. Oculta boards vazios configurados com a regra "hideWhenEmpty"
+  applyBoardVisibility(hideEmptyBoards) {
+    if (!hideEmptyBoards || !hideEmptyBoards.length) return;
+
+    const allBoards = document.querySelectorAll(".board");
+    const guideItems = document.querySelectorAll(".kanban-guide-item");
+
+    allBoards.forEach(boardEl => {
+      const boardName = boardEl.dataset.board;
+      const shouldHideIfEmpty = hideEmptyBoards.includes("*") || hideEmptyBoards.includes(boardName);
+      if (!shouldHideIfEmpty) return;
+
+      const taskCount = boardEl.querySelectorAll(".task-list .task").length;
+      const isEmpty = taskCount === 0;
+
+      // Oculta ou mostra a coluna no Kanban
+      boardEl.style.display = isEmpty ? "none" : "inline-block";
+
+      // Sincroniza a visibilidade no guia lateral esquerdo
+      guideItems.forEach(item => {
+        const label = item.querySelector("span:last-child")?.textContent?.trim();
+        if (label === boardName) {
+          item.style.display = isEmpty ? "none" : "flex";
+        }
+      });
+    });
+  },
+
   // ================= UI DO GERENCIADOR DE REGRAS =================
   async openManagerModal() {
     await this.loadRules();
@@ -305,7 +339,7 @@ const AutomationEngine = {
     document.getElementById("groupSortCriteria").classList.toggle("d-none", action !== "sortBoard");
 
     // Se ação for ordenar, força gatilho onCheck e condição always
-    if (action === "sortBoard") {
+   if (action === "sortBoard" || action === "hideWhenEmpty") {
       document.getElementById("ruleTrigger").value = "onCheck";
       document.getElementById("ruleCondition").value = "always";
       document.getElementById("groupCondition").classList.add("d-none");
@@ -349,7 +383,9 @@ const AutomationEngine = {
       const map = { az: "A → Z", za: "Z → A", dueDate: "Data de Vencimento", stagnant: "Mais tempo parado" };
       return `Na ${boardTxt}, ordenar cards por <b>${map[r.sortCriteria] || r.sortCriteria}</b>.`;
     }
-
+    if (r.action === "hideWhenEmpty") {
+      return `Mostrar ${boardTxt} <b>apenas quando houver processos/tags</b> (ocultar se vazio).`;
+    }
     const actMap = {
       moveBoard: `mover para <b>${r.targetBoard}</b>`,
       cardAlert: `exibir alerta "<b>${r.actionMessage || r.name}</b>" no card`,
@@ -360,6 +396,7 @@ const AutomationEngine = {
     if (r.trigger === "onMove") {
       return `Ao entrar na ${boardTxt} → ${actMap[r.action] || "executar ação"}.`;
     }
+    
 
     const condMap = {
       isOverdue: "prazo vencer",
