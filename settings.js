@@ -104,7 +104,6 @@ function loadSettings() {
         document.getElementById('sortFolders').checked = settings.sortFolders;
         document.getElementById('showTags').checked = settings.showTags;
         document.getElementById('darkMode').checked = settings.darkMode;
-        document.getElementById('showBoard').checked = settings.showBoard;
 
         const isDark = document.getElementById('darkMode').checked;
 
@@ -382,9 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('showTags').addEventListener('change', (e) => {
         saveSetting('showTags', e.target.checked);
     });
-    document.getElementById('showBoard').addEventListener('change', (e) => {
-        saveSetting('showBoard', e.target.checked);
-    });
+
 
     document.getElementById('darkMode').addEventListener('change', (e) => {
         const isDark = e.target.checked;

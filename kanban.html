@@ -161,6 +161,15 @@
       cursor: pointer;
       transition: background-color 0.15s ease;
     }
+
+    .hub-action-btn {
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .hub-action-btn:hover {
+      transform: translateY(-2px);
+      border-color: #0d6efd !important;
+      box-shadow: 0 6px 14px rgba(13, 110, 253, 0.12) !important;
+    }
   </style>
 </head>
 <body>
@@ -351,11 +360,169 @@
   </div>
 
 
-  <!-- Botão Flutuante de Automações -->
-  <button id="openAutomationsBtn" class="btn btn-dark btn-sm shadow-lg d-flex align-items-center gap-2"
-          style="position: fixed; bottom: 20px; left: 25px; z-index: 1030; border-radius: 20px; padding: 8px 16px;">
-    <i class="fa-solid fa-robot text-info"></i> Automações
+<!-- Botão Único Centralizado de Ferramentas e Configurações -->
+  <button id="openSettingsHubBtn" class="btn btn-outline-light btn-sm shadow-lg d-flex align-items-center gap-2"
+          style="position: fixed; bottom: 20px; left: 25px; z-index: 1030; border-radius: 20px; padding: 9px 18px;">
+    <i class="fa-solid fa-sliders text-info"></i> Configurações
   </button>
+
+  <!-- MODAL 1: HUB CENTRAL DE CONFIGURAÇÕES E FERRAMENTAS -->
+  <div class="modal fade" id="settingsHubModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
+      <div class="modal-content bg-light text-dark border shadow-lg" style="white-space: normal; border-radius: 14px;">
+        <div class="modal-header bg-white border-bottom px-4 py-3">
+          <h5 class="modal-title fw-bold fs-6 m-0">
+            <i class="fa-solid fa-sliders text-primary me-2"></i>Central de Ferramentas & Configurações
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="row g-3">
+            
+            <!-- Card 1: Busca Global -->
+            <div class="col-6">
+              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+                      data-target-modal="globalSearchModal">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge bg-primary-subtle text-primary p-2 rounded-2">
+                    <i class="fa-solid fa-magnifying-glass fa-fw"></i>
+                  </span>
+                  <span class="fw-bold text-dark small">Busca Global</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+                  Pesquisar processos, tags, prazos e anotações (<kbd>Ctrl+F</kbd>).
+                </div>
+              </button>
+            </div>
+
+            <!-- Card 2: Tags Rápidas e Colunas -->
+            <div class="col-6">
+              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+                      data-target-modal="quickTagsModal">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge bg-success-subtle text-success p-2 rounded-2">
+                    <i class="fa-solid fa-tags fa-fw"></i>
+                  </span>
+                  <span class="fw-bold text-dark small">Tags & Colunas</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+                  Criar, editar, colorir e reordenar etiquetas e boards (<kbd>ESC</kbd>).
+                </div>
+              </button>
+            </div>
+
+            <!-- Card 3: Regras de Automação -->
+            <div class="col-6">
+              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+                      data-target-modal="automationsModal">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge bg-warning-subtle text-warning-emphasis p-2 rounded-2">
+                    <i class="fa-solid fa-robot fa-fw"></i>
+                  </span>
+                  <span class="fw-bold text-dark small">Automações</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+                  Configurar regras de movimentação, alertas, prazos e ordenação.
+                </div>
+              </button>
+            </div>
+
+            <!-- Card 4: Exibição e Escala -->
+            <div class="col-6">
+              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+                      data-target-modal="displaySettingsModal">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                  <span class="badge bg-info text-info-emphasis p-2 rounded-2">
+                    <i class="fa-solid fa-up-right-and-down-left-from-center fa-fw text-dark"></i>
+                  </span>
+                  <span class="fw-bold text-dark small">Exibição & Escala</span>
+                </div>
+                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+                  Ajustar zoom das colunas do Kanban e tamanho dos modais.
+                </div>
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CONFIGURAÇÕES DE EXIBIÇÃO E ESCALA -->
+  <div class="modal fade" id="displaySettingsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+      <div class="modal-content bg-light text-dark border shadow-lg" style="white-space: normal; border-radius: 14px;">
+        <div class="modal-header bg-white border-bottom px-4 py-3">
+          <h5 class="modal-title fw-bold fs-6 m-0">
+            <i class="fa-solid fa-up-right-and-down-left-from-center text-info me-2"></i>Exibição & Escala
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body p-4 d-flex flex-column gap-4">
+
+          <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
+            <div>
+              <label for="showBoardEmAnaliseSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
+                <i class="fa-solid fa-inbox text-primary me-1"></i> Mostrar Board "Em análise"
+              </label>
+              <span class="text-muted" style="font-size: 0.72rem;">
+                Exibe a coluna padrão para processos sem etiqueta de board.
+              </span>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="showBoardEmAnaliseSwitch" style="width: 2.5em; height: 1.25em; cursor: pointer;" checked>
+            </div>
+          </div>
+          
+          <!-- Controle 1: Escala do Board -->
+          <div class="bg-white p-3 rounded-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label for="boardScaleRange" class="fw-semibold small text-dark m-0">
+                <i class="fa-solid fa-table-columns text-secondary me-1"></i> Escala do Board
+              </label>
+              <span id="boardScaleValue" class="badge bg-primary-subtle text-primary border border-primary font-monospace">
+                100%
+              </span>
+            </div>
+            <input type="range" class="form-range" id="boardScaleRange" min="0.6" max="1.3" step="0.05" value="1">
+            <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+              <span>60% (Compacto)</span>
+              <span>100%</span>
+              <span>130% (Ampliado)</span>
+            </div>
+          </div>
+
+          <!-- Controle 2: Escala dos Modais -->
+          <div class="bg-white p-3 rounded-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <label for="modalScaleRange" class="fw-semibold small text-dark m-0">
+                <i class="fa-regular fa-window-maximize text-secondary me-1"></i> Escala dos Modais
+              </label>
+              <span id="modalScaleValue" class="badge bg-info-subtle text-primary border border-info font-monospace">
+                100%
+              </span>
+            </div>
+            <input type="range" class="form-range" id="modalScaleRange" min="0.75" max="1.25" step="0.05" value="1">
+            <div class="d-flex justify-content-between text-primary" style="font-size: 0.7rem;">
+              <span>75%</span>
+              <span>100%</span>
+              <span>125%</span>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer bg-white border-top px-4 py-2 d-flex justify-content-between">
+          <button type="button" id="resetDisplaySettingsBtn" class="btn btn-sm btn-outline-secondary">
+            Restaurar Padrão (100%)
+          </button>
+          <button type="button" class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-dismiss="modal">
+            Concluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Gerenciador de Automações (Butler) -->
   <div class="modal fade" id="automationsModal" tabindex="-1" aria-hidden="true">
@@ -505,13 +672,14 @@
   </div>
 </div>
 
-  <script src="theme.js"></script>
+<script src="theme.js"></script>
   <script src="js/Sortable.min.js"></script>
   <script src="js/bootstrap.min.js"></script>
   
   <script src="quick-tags-manager.js"></script>
   <script src="kanban-automations.js"></script>
   <script src="kanban.js"></script>
+  <script src="kanban-settings-hub.js"></script>
   <script src="js/sweetalert2.min.js"></script>
   <script src="listTags.js"></script>
 </body>
