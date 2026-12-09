@@ -4,6 +4,9 @@
  let autoRefreshListenerAttached = false;
 //LOAD
 
+
+//computeLoadForecast - para remover depois
+ 
  const DEFAULT_SETTINGS = {
     sortHomepage: true,
     sortFolders: true,
@@ -1318,47 +1321,6 @@ async function renderTasks(tasks, processData, visualAlerts = {}) {
           };
       }
   }
-
-  async function renderTagsInsideModal(processId, processNumber) {
-      const container = document.getElementById("tagsListModal");
-      const gearBtn = document.getElementById("modalGearBtn");
-      if (!container) return;
-
-      const data = await getStorageData();
-      const processTags = data.processTags || {};
-      const processInfo = data.processData ? data.processData[processId] : null;
-      const isManual = processInfo && processInfo.type === 'manual';
-
-  // Atualiza os dados do botão de engrenagem no cabeçalho das tags
-      if (gearBtn) {
-        gearBtn.dataset.processId = processId;
-        gearBtn.dataset.processNumber = processNumber || "(Sem número)";
-        gearBtn.disabled = isManual;
-        gearBtn.title = isManual ? "Processos manuais não podem ser editados" : "Gerenciar Tags";
-        gearBtn.style.opacity = isManual ? "0.4" : "1";
-        gearBtn.style.cursor = isManual ? "not-allowed" : "pointer";
-    }
-
-    const tagsForProcess = Object.entries(processTags)
-    .filter(([key]) => key.startsWith(processId + "-") || key.startsWith(processId + "_"))
-    .map(([key, tag]) => ({ id: key, name: tag.name, color: tag.color }));
-
-    container.innerHTML = "";
-
-    if (tagsForProcess.length === 0) {
-        container.innerHTML = '<span class="text-muted small">Sem etiquetas vinculadas.</span>';
-    } else {
-        tagsForProcess.forEach(tag => {
-          const tagSpan = document.createElement("span");
-          tagSpan.className = "badge rounded-pill px-3 py-1 fw-semibold text-white shadow-sm";
-          tagSpan.style.backgroundColor = tag.color || "#0dcaf0";
-          tagSpan.textContent = tag.name;
-          container.appendChild(tagSpan);
-      });
-    }
-}
-
-
 
  // =============================================================
  // RENDERIZA AS TAGS DO PROCESSO DENTRO DO MODAL
