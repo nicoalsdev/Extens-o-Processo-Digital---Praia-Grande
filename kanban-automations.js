@@ -177,6 +177,10 @@ const AutomationEngine = {
 
           const pNum = getProcessNumberFor(processId, data) || proc.processNumber || "(sem número)";
           await updateTagOnBoardChange(processId, oldBoard, rule.targetBoard, pNum, { source: "kanban" });
+
+          // Mantém o objeto data sincronizado caso outras regras rodem no mesmo ciclo
+          const refreshedTags = await getStorageData();
+          data.processTags = refreshedTags.processTags;
           movedAny = true;
         }
 

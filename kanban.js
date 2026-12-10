@@ -44,16 +44,16 @@ if (typeof chrome !== 'undefined' && chrome.storage) {
 }
  // MOCK do storage (substitua por chrome.storage.local na extensão)
 const mockStorage = {
-   predefinedTags: [{}
+ predefinedTags: [{}
          /*
          name: "Em análise", color: "#0d6efd" },
          { name: "Em andamento", color: "#198754" },
          { name: "Concluído", color: "#6c757d"
          */
-   ],
-   processTags: {},
+ ],
+ processTags: {},
      // processData armazena dataPrazo, board e description (separado das tags)
-   processData: {}
+ processData: {}
 };
 
 let modalDirty = false;
@@ -117,8 +117,6 @@ document.addEventListener('mousedown', function(e) {
 document.getElementById("saveNewProcess").addEventListener("click", async () => {
   const modal = document.getElementById("createProcessModal");
   const board = modal.dataset.board;
-  console.log(modal);
-
   const processNumber = document.getElementById("newProcessNumber").value.trim();
 
   if (!processNumber) {
@@ -130,55 +128,53 @@ const data = await getStorageData();
 if (!data.processData) data.processData = {};
 if (!data.processTags) data.processTags = {};
 
-    // 🔥 PEGAR A COR DO BOARD CORRETA
 const boardInfo = data.predefinedTags.find(
-  b => b.name === board && b.showOnBoard
+    b => b.name === board && b.showOnBoard
 );
 
 if (!boardInfo) {
-  console.error("Board não encontrado:", board);
-  alert("Erro: não foi possível localizar o board.");
-  return;
+    console.error("Board não encontrado:", board);
+    alert("Erro: não foi possível localizar o board.");
+    return;
 }
 
-    // criar ID único
 const processId = "manual-" + Date.now();
 
-    // cria processData
 data.processData[processId] = {
-  processNumber,
-  board,
-  type:"manual",
-        boardColor: boardInfo.color,   // <-- COR CAPTURADA AQUI
-        description: "",
-        dataPrazo: "",
-        enteredBoardAt: Date.now(),
-        lastMove: Date.now(),
-        history: [
-            {
-              date: Date.now(),
-              action: `Processo criado manualmente no board '${board}'`
-          }
-      ]
-  };
+    processNumber,
+    board,
+    type: "manual",
+    boardColor: boardInfo.color,
+    description: "",
+    dataPrazo: "",
+    enteredBoardAt: Date.now(),
+    lastMove: Date.now(),
+    history: [
+      {
+        date: Date.now(),
+        action: `Processo criado manualmente no board '${board}'`
+    }
+]
+};
 
-    // cria uma tag artificial para ser compatível com seu render atual
-  data.processTags[`${processId}-${Date.now()}`] = {
+data.processTags[`${processId}-${Date.now()}`] = {
     processId,
     processNumber,
     name: board,
-    color: boardInfo.color || "#777777", // usa cor do board
-    isBoardTag: true // 🔥 CORREÇÃO ESSENCIAL
+    color: boardInfo.color || "#777777",
+    isBoardTag: true
 };
 
 await setStorageData(data);
 
-bootstrap.Modal.getInstance(modal).hide();
+  // 🤖 Dispara regras "Ao mover/entrar na coluna" também na criação manual
+if (typeof AutomationEngine !== "undefined") {
+    await AutomationEngine.runOnMoveRules(processId, board);
+}
 
-    // recarregar a UI
+bootstrap.Modal.getInstance(modal).hide();
 await init();
 });
-
 
 async function fixCorruptedKanbanData() {
     console.log("🛠️ INICIANDO CORREÇÃO DE DADOS PERMANENTES DO KANBAN...");
@@ -246,10 +242,10 @@ async function fixCorruptedKanbanData() {
     console.log(`✅ ${boardsToUpdateCount} processos corrigidos. Salvando no storage...`);
     
     await new Promise(resolve => {
-     (typeof chrome !== 'undefined' && chrome.storage.local) ? 
-     chrome.storage.local.set({ processData: processData, processTags: newProcessTags }, resolve) : 
-     resolve();
- });
+       (typeof chrome !== 'undefined' && chrome.storage.local) ? 
+       chrome.storage.local.set({ processData: processData, processTags: newProcessTags }, resolve) : 
+       resolve();
+   });
 
     console.log("🎉 CORREÇÃO CONCLUÍDA! O Kanban será re-inicializado.");
     
@@ -286,14 +282,14 @@ async function clearAllKanbanTasks() {
     console.log("✅ Limpando 'processData' (tasks/cards)...");
     
     await new Promise(resolve => {
-     (typeof chrome !== 'undefined' && chrome.storage.local) ? 
-     chrome.storage.local.set({ 
+       (typeof chrome !== 'undefined' && chrome.storage.local) ? 
+       chrome.storage.local.set({ 
                 processData: newProcessData, // Dados zerados
                 processTags: processTags,    // Tags mantidas
                 predefinedTags: predefinedTags // Tags pré-definidas mantidas
             }, resolve) : 
-     resolve();
- });
+       resolve();
+   });
 
     console.log("🎉 LIMPEZA CONCLUÍDA! O Kanban será re-inicializado, e todos os cards desaparecerão.");
     
@@ -339,14 +335,14 @@ async function fullKanbanCleanup() {
     console.log("✅ Limpeza concluída. Salvando no storage...");
     
     await new Promise(resolve => {
-     (typeof chrome !== 'undefined' && chrome.storage.local) ? 
-     chrome.storage.local.set({ 
+       (typeof chrome !== 'undefined' && chrome.storage.local) ? 
+       chrome.storage.local.set({ 
         processData: newProcessData, 
         processTags: newProcessTags, 
                 predefinedTags: predefinedTags // PRESERVADO!
             }, resolve) : 
-     resolve();
- });
+       resolve();
+   });
 
     console.log("🎉 LIMPEZA GERAL CONCLUÍDA! O Kanban será re-inicializado.");
     
@@ -729,7 +725,7 @@ window.addEventListener("load", () => {
 
  // Função auxiliar: detectar se está em extensão
 function isExtensionEnv() {
-   return typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
+ return typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
 }
 
 async function getStorageData() {
@@ -753,72 +749,67 @@ async function getStorageData() {
 
 
 function renderGuide(boards) {
- const guide = document.getElementById("kanbanGuide");
- guide.innerHTML = "";
+   const guide = document.getElementById("kanbanGuide");
+   guide.innerHTML = "";
 
- boards.forEach(board => {
-   const item = document.createElement("div");
-   item.className = "kanban-guide-item";
+   boards.forEach(board => {
+     const item = document.createElement("div");
+     item.className = "kanban-guide-item";
 
-   item.innerHTML = `
+     item.innerHTML = `
    <span class="kanban-color-dot" style="background:${board.color}"></span>
    <span>${board.name}</span>
-   `;
+     `;
 
-   item.addEventListener("click", () => {
-     const target = document.querySelector(`.board[data-board="${board.name}"]`);
-     if (target) {
-       target.scrollIntoView({
-         behavior: "smooth",
-         block: "start",
-         inline: "center"
-     });
-   }
-});
+     item.addEventListener("click", () => {
+       const target = document.querySelector(`.board[data-board="${board.name}"]`);
+       if (target) {
+         target.scrollIntoView({
+           behavior: "smooth",
+           block: "start",
+           inline: "center"
+       });
+     }
+ });
 
-   guide.appendChild(item);
-});
+     guide.appendChild(item);
+ });
 }
 
 
 async function setStorageData(data) {
- if (isExtensionEnv()) {
-   return new Promise(resolve => {
-     chrome.storage.local.set(data, () => {
+   if (isExtensionEnv()) {
+     return new Promise(resolve => {
+       chrome.storage.local.set(data, () => {
                  //console.log("📦 Dados salvos em chrome.storage.local:", data);
-         resolve();
-     });
- });
-} else {
-   Object.assign(mockStorage, data);
+           resolve();
+       });
+   });
+ } else {
+     Object.assign(mockStorage, data);
          //console.log("💾 Salvo no mockStorage:", data);
-}
+ }
 }
 
  // === helper: obtém processNumber real para um processId (procura nas tags do processo)
 function getProcessNumberFor(processId, data) {
-     // data = resultado de getStorageData()
- if (!data) return null;
+  if (!data) return null;
 
-     // procura todas as tags desse processo
- const entries = Object.entries(data.processTags || {})
- .filter(([key]) => key.startsWith(processId + "-"));
+  const entries = Object.entries(data.processTags || {})
+  .filter(([key, tag]) => tag?.processId === processId || key.startsWith(processId + "-"));
 
- if (entries.length) {
-         // ordena por timestamp (parte após o "-"), do mais novo para o mais velho
-     entries.sort((a, b) => {
-       const at = Number(a[0].split("-")[1]) || 0;
-       const bt = Number(b[0].split("-")[1]) || 0;
-       return bt - at;
-   });
-     const latestTag = entries[0][1];
-         // usa o processNumber da tag mais nova, se existir
-     if (latestTag && latestTag.processNumber) return latestTag.processNumber;
- }
+  if (entries.length) {
+    entries.sort((a, b) => {
+      const at = Number(a[0].slice(a[0].lastIndexOf("-") + 1)) || 0;
+      const bt = Number(b[0].slice(b[0].lastIndexOf("-") + 1)) || 0;
+      return bt - at;
+  });
+    const latestTag = entries[0][1];
+    if (latestTag && latestTag.processNumber) return latestTag.processNumber;
+}
 
-     // fallback para processData
- if (data.processData && data.processData[processId] && data.processData[processId].processNumber) {
-   return data.processData[processId].processNumber;
+if (data.processData?.[processId]?.processNumber) {
+    return data.processData[processId].processNumber;
 }
 
 return null;
@@ -1094,22 +1085,22 @@ return tasks;
 
 
 function getTwoBusinessDaysAhead() {
-   const date = new Date();
-   let daysToAdd = 2;
+ const date = new Date();
+ let daysToAdd = 2;
 
-   while (daysToAdd > 0) {
-     date.setDate(date.getDate() + 1);
-     const day = date.getDay();
+ while (daysToAdd > 0) {
+   date.setDate(date.getDate() + 1);
+   const day = date.getDay();
          if (day !== 0 && day !== 6) { // pula fim de semana
-           daysToAdd--;
-       }
-   }
-   date.setHours(0, 0, 0, 0);
-   return date;
-}
+             daysToAdd--;
+         }
+     }
+     date.setHours(0, 0, 0, 0);
+     return date;
+ }
 
  // RENDER TASKS em seus boards (usando processData para board e dataprazo/description)
-async function renderTasks(tasks, processData, visualAlerts = {}) {
+ async function renderTasks(tasks, processData, visualAlerts = {}) {
     // 1. Primeiro aguarda a leitura do storage (sub-kanban + preferências de exibição)
     const { subKanbanAll, showTaskProgress } = await new Promise(resolve => {
         if (typeof chrome !== "undefined" && chrome.storage?.local) {
@@ -1325,7 +1316,7 @@ async function renderTasks(tasks, processData, visualAlerts = {}) {
  // =============================================================
  // RENDERIZA AS TAGS DO PROCESSO DENTRO DO MODAL
  // =============================================================
-async function renderTagsInsideModal(processId, processNumber) {
+  async function renderTagsInsideModal(processId, processNumber) {
     const container = document.getElementById("tagsListModal");
     if (!container) return;
 
@@ -1388,24 +1379,24 @@ async function renderTagsInsideModal(processId, processNumber) {
  // BOTÃO ABRIR PROCESSO — Abre a URL do processo em nova aba
  // =============================================================
 document.getElementById("openProcessBtn").addEventListener("click", () => {
-   if (!currentTask) return;
-   const processNumber = currentTask.processNumber || "";
-   const processId = currentTask.processId;
+ if (!currentTask) return;
+ const processNumber = currentTask.processNumber || "";
+ const processId = currentTask.processId;
 
      // Monte sua URL conforme o sistema que usa
-   const url = `https://processodigital.praiagrande.sp.gov.br/processo/${processId}`;
-   window.open(url, "_blank");
+ const url = `https://processodigital.praiagrande.sp.gov.br/processo/${processId}`;
+ window.open(url, "_blank");
 });
 
 document.getElementById("SearchProcessBtn").addEventListener("click", () => {
-   if (!currentTask) return;
-   const processNumber = currentTask.processNumber || "";
-   const procss = processNumber.split("/");
-   const processId = currentTask.processId;
+ if (!currentTask) return;
+ const processNumber = currentTask.processNumber || "";
+ const procss = processNumber.split("/");
+ const processId = currentTask.processId;
 
      // Monte sua URL conforme o sistema que usa
-   const url = chrome.runtime.getURL(`lista_assinador.html?busca=${procss[0]}`);;
-   window.open(url, "_blank");
+ const url = chrome.runtime.getURL(`lista_assinador.html?busca=${procss[0]}`);;
+ window.open(url, "_blank");
 });
 
 
@@ -1520,37 +1511,37 @@ document.querySelector("#taskModal .btn-close")?.click();
 
 
 function updateTaskElement(processId, dataPrazo, description) {
-   const taskEl = document.querySelector(`.task[data-process-id="${processId}"]`);
-   if (!taskEl) {
-     console.warn("❌ Task não encontrada para processId:", processId);
-     return;
- }
+ const taskEl = document.querySelector(`.task[data-process-id="${processId}"]`);
+ if (!taskEl) {
+   console.warn("❌ Task não encontrada para processId:", processId);
+   return;
+}
 
      //console.log("✅ Atualizando task:", processId, "com prazo:", dataPrazo);
 
      // Atualiza a descrição no dataset (mantém compatível com modal)
- taskEl.dataset.description = description || "";
+taskEl.dataset.description = description || "";
 
- let formattedDate = "";
- let colortask = "#6c757d";
+let formattedDate = "";
+let colortask = "#6c757d";
 
- if (dataPrazo) {
-   const parts = dataPrazo.split('-').map(Number);
-   if (parts.length === 3) {
-     const expiryDate = new Date(parts[0], parts[1] - 1, parts[2]);
-     expiryDate.setHours(0, 0, 0, 0);
+if (dataPrazo) {
+ const parts = dataPrazo.split('-').map(Number);
+ if (parts.length === 3) {
+   const expiryDate = new Date(parts[0], parts[1] - 1, parts[2]);
+   expiryDate.setHours(0, 0, 0, 0);
 
-     const today = new Date();
-     today.setHours(0, 0, 0, 0);
+   const today = new Date();
+   today.setHours(0, 0, 0, 0);
 
-     const twoBusinessDaysAhead = getTwoBusinessDaysAhead();
+   const twoBusinessDaysAhead = getTwoBusinessDaysAhead();
 
-     const day = String(expiryDate.getDate()).padStart(2, '0');
-     const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
-     const year = expiryDate.getFullYear();
-     formattedDate = `${day}/${month}/${year}`;
+   const day = String(expiryDate.getDate()).padStart(2, '0');
+   const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
+   const year = expiryDate.getFullYear();
+   formattedDate = `${day}/${month}/${year}`;
 
-     if (expiryDate.getTime() <= today.getTime()) {
+   if (expiryDate.getTime() <= today.getTime()) {
                  colortask = "#dc3545"; // vencido - vermelho
              } else if (expiryDate.getTime() <= twoBusinessDaysAhead.getTime()) {
                  colortask = "#ffc107"; // expira em até 2 dias úteis - amarelo
@@ -1568,19 +1559,19 @@ function updateTaskElement(processId, dataPrazo, description) {
      // Atualiza ou cria o elemento que exibe o prazo
      let dueDateEl = taskEl.querySelector(".due-date");
      if (!dueDateEl) {
-       dueDateEl = document.createElement("div");
-       dueDateEl.className = "due-date small text-muted";
-       taskEl.appendChild(dueDateEl);
-   }
+         dueDateEl = document.createElement("div");
+         dueDateEl.className = "due-date small text-muted";
+         taskEl.appendChild(dueDateEl);
+     }
 
-   dueDateEl.textContent = formattedDate ? `Prazo: ${formattedDate}` : "";
-}
+     dueDateEl.textContent = formattedDate ? `Prazo: ${formattedDate}` : "";
+ }
 
 
-const collapseHistoricoEl = document.getElementById("collapseHistorico");
-const historyToggleLabel = document.getElementById("historyToggleLabel");
+ const collapseHistoricoEl = document.getElementById("collapseHistorico");
+ const historyToggleLabel = document.getElementById("historyToggleLabel");
 
-if (collapseHistoricoEl && historyToggleLabel) {
+ if (collapseHistoricoEl && historyToggleLabel) {
   collapseHistoricoEl.addEventListener("show.bs.collapse", () => {
     historyToggleLabel.innerHTML = 'Ocultar <i class="fa-solid fa-chevron-up ms-1" style="font-size: 0.7rem;"></i>';
 });
@@ -1760,7 +1751,8 @@ async function init() {
   cachedBoards = predefined;
 // Corrige tags que não possuem processId
   for (const [key, tag] of Object.entries(data.processTags || {})) {
-      const pid = key.split("-")[0];
+      const lastDash = key.lastIndexOf("-");
+      const pid = lastDash > 0 ? key.slice(0, lastDash) : key;
       if (!tag.processId) {
         tag.processId = pid;
         data.processTags[key] = tag;
@@ -1810,8 +1802,12 @@ for (const task of tasks) {
 
     // Busca a tag mais recente do processo
     const tagEntry = Object.entries(data.processTags || {})
-    .filter(([key]) => key.startsWith(processId + "-"))
-    .sort((a, b) => Number(b[0].split("-")[1]) - Number(a[0].split("-")[1]))[0];
+    .filter(([key, tag]) => tag?.processId === processId || key.startsWith(processId + "-"))
+    .sort((a, b) => {
+        const timeA = Number(a[0].slice(a[0].lastIndexOf("-") + 1)) || 0;
+        const timeB = Number(b[0].slice(b[0].lastIndexOf("-") + 1)) || 0;
+        return timeB - timeA;
+    })[0];
 
     if (tagEntry) {
         const tagObj = tagEntry[1];
@@ -2155,7 +2151,8 @@ function enableAutoRefresh() {
             let boardUpdated = false;
 
             for (const [fullKey, tag] of Object.entries(data.processTags || {})) {
-              const [processId] = fullKey.split("-");
+              const lastDash = fullKey.lastIndexOf("-");
+              const processId = tag.processId || (lastDash > 0 ? fullKey.slice(0, lastDash) : fullKey);
               if (!tag.isBoardTag) continue;
 
               const boardObj = (data.predefinedTags || []).find(b => b.name === tag.name);
