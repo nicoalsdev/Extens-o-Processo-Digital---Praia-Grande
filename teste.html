@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extrator de Dados - Termo de Ciência</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; background: #f4f4f9; }
+        .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .grupo { margin-bottom: 15px; }
+        input[type="text"] { width: 75%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 9px 15px; background: #0056b3; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #004494; }
+        .resultado { margin-top: 20px; padding: 15px; background: #eef5ff; border-left: 4px solid #0056b3; }
+        .campo { margin-bottom: 10px; }
+        .label { font-weight: bold; color: #333; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+
+<div class="card">
+    <h2>Extrair Objeto e Modalidade do PDF</h2>
+    
+    <div class="grupo">
+        <label class="label">Cole o link do Assinador Digital:</label><br>
+        <input type="text" id="urlInput" value="https://assinadordigitalexterno.praiagrande.sp.gov.br/pdfjs-4.5/web/viewer.html?file=/impressao/UINREAFFDY6Z7V4LW7APDQTYWHUN2I6H" />
+        <button id="btnBuscarUrl">Extrair Link</button>
+    </div>
+
+    <div class="grupo">
+        <label class="label">Ou selecione um arquivo local:</label><br>
+        <input type="file" id="pdfInput" accept="application/pdf" />
+    </div>
+
+    <div id="output" class="resultado" style="display: none;">
+        <div class="campo">
+            <span class="label">Objeto:</span>
+            <p id="resObjeto">-</p>
+        </div>
+        <div class="campo">
+            <span class="label">Modalidade:</span>
+            <p id="resModalidade">-</p>
+        </div>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

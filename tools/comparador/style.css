@@ -1,0 +1,95 @@
+.word-mark {
+  width: 54px;
+  height: 60px;
+  background-color: #2365b5;
+  font-size: 32px;
+  box-shadow: inset -7px 0 #174d91;
+}
+
+.upload-card {
+  min-height: 170px;
+  border: 2px dashed var(--bs-border-color);
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.upload-card:hover,
+.upload-card.dragover {
+  border-color: var(--bs-primary);
+  background-color: var(--bs-primary-bg-subtle);
+}
+
+.upload-icon {
+  width: 36px;
+  height: 36px;
+}
+
+/* Legenda com as cores exatas dos blocos */
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.legend-dot.removed { background-color: #e7a0a0; }
+.legend-dot.added   { background-color: #86c99c; }
+.legend-dot.moved   { background-color: #e9bd65; }
+
+/* Células de comparação */
+.diff-cell {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.diff-cell.empty {
+  background-color: #fafbfc !important;
+  border-style: dashed !important;
+}
+
+/* Vermelho original */
+.diff-cell.removed {
+  background-color: #fff7f7 !important;
+  border-color: #f2d1d1 !important;
+}
+
+/* Verde original */
+.diff-cell.added {
+  background-color: #f3fbf5 !important;
+  border-color: #cce8d4 !important;
+}
+
+/* Amarelo para itens iguais em posições diferentes */
+.diff-cell.moved {
+  background-color: #fffbeb !important;
+  border-color: #f5d076 !important;
+}
+
+.diff-cell.moved .row-label {
+  color: #895600 !important;
+}
+
+/* Marcações internas de texto */
+del {
+  background-color: #f7caca;
+  color: #802222;
+  text-decoration: line-through;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+ins {
+  background-color: #c9efd4;
+  color: #14552b;
+  text-decoration: none;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+mark.moved-text {
+  background-color: #fde68a;
+  color: #78350f;
+  border-radius: 2px;
+  padding: 0 2px;
+}

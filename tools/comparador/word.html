@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comparador de documentos Word</title>
+  <!-- Bootstrap 5.3 CSS & Bootstrap Icons -->
+  <link href="../../css/bootstrap.min.css" rel="stylesheet">
+  <link href="../../css/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- CSS Customizado -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-light text-dark">
+  <main class="container py-4 py-md-5" style="max-width: 1240px;">
+    
+    <!-- Cabeçalho -->
+    <header class="d-flex justify-content-between align-items-start align-items-sm-center mb-4 pb-2">
+      <div>
+        <span class="badge bg-primary-subtle text-primary fw-bold text-uppercase tracking-wide mb-2">
+          Ferramenta Local
+        </span>
+        <h1 class="h2 fw-bold mb-1">Comparador Word</h1>
+        <p class="text-secondary mb-0">
+          Compare o conteúdo de dois documentos <code>.docx</code> e veja cada alteração lado a lado.
+        </p>
+      </div>
+      <div class="word-mark rounded-3 d-flex align-items-center justify-content-center text-white fw-bold shadow-sm flex-shrink-0 ms-3" aria-hidden="true">
+        W
+      </div>
+    </header>
+
+    <!-- Área de Upload -->
+    <section class="row g-3 mb-4" aria-label="Seleção dos documentos">
+      <div class="col-md-6">
+        <label class="upload-card card h-100 p-4 rounded-4 shadow-sm" for="fileA">
+          <div class="d-flex flex-column align-items-start justify-content-center h-100 gap-2">
+            <span class="text-primary fw-bold small text-uppercase">01 · Original</span>
+            <div class="upload-icon rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center my-1">
+              <i class="bi bi-file-earmark-plus fs-5"></i>
+            </div>
+            <strong id="labelA" class="fs-6 text-dark">Selecionar documento original</strong>
+            <small id="nameA" class="text-secondary text-break">Clique aqui ou arraste um arquivo .docx</small>
+          </div>
+          <input id="fileA" class="d-none" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        </label>
+      </div>
+
+      <div class="col-md-6">
+        <label class="upload-card card h-100 p-4 rounded-4 shadow-sm" for="fileB">
+          <div class="d-flex flex-column align-items-start justify-content-center h-100 gap-2">
+            <span class="text-primary fw-bold small text-uppercase">02 · Atualizado</span>
+            <div class="upload-icon rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center my-1">
+              <i class="bi bi-file-earmark-plus fs-5"></i>
+            </div>
+            <strong id="labelB" class="fs-6 text-dark">Selecionar documento atualizado</strong>
+            <small id="nameB" class="text-secondary text-break">Clique aqui ou arraste um arquivo .docx</small>
+          </div>
+          <input id="fileB" class="d-none" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        </label>
+      </div>
+    </section>
+
+    <!-- Barra de Ações -->
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+      <button id="compareBtn" class="btn btn-primary fw-semibold px-4 py-2" disabled>
+        <i class="bi bi-arrow-left-right me-1"></i> Comparar documentos
+      </button>
+      <button id="clearBtn" class="btn btn-outline-secondary fw-semibold px-3 py-2" type="button">
+        Limpar
+      </button>
+      <span id="status" class="small text-secondary ms-sm-2" role="status" aria-live="polite">
+        Selecione os dois arquivos para começar.
+      </span>
+    </div>
+
+    <!-- Resultados -->
+    <section id="results" class="card border shadow-sm rounded-4 p-3 p-md-4 d-none">
+      
+      <!-- Resumo Estatístico -->
+      <div class="row row-cols-2 row-cols-md-5 g-2 g-md-3 mb-3">
+        <div class="col">
+          <div class="p-3 bg-light rounded-3 border h-100">
+            <strong id="countChanged" class="d-block fs-4 fw-bold text-dark">0</strong>
+            <span class="small text-secondary">Alterações</span>
+          </div>
+        </div>
+        <div class="col">
+          <div class="p-3 bg-light rounded-3 border h-100">
+            <strong id="countMoved" class="d-block fs-4 fw-bold text-warning-emphasis">0</strong>
+            <span class="small text-secondary">Movidos de posição</span>
+          </div>
+        </div>
+        <div class="col">
+          <div class="p-3 bg-light rounded-3 border h-100">
+            <strong id="countAdded" class="d-block fs-4 fw-bold text-success">0</strong>
+            <span class="small text-secondary">Parágrafos adicionados</span>
+          </div>
+        </div>
+        <div class="col">
+          <div class="p-3 bg-light rounded-3 border h-100">
+            <strong id="countRemoved" class="d-block fs-4 fw-bold text-danger">0</strong>
+            <span class="small text-secondary">Parágrafos removidos</span>
+          </div>
+        </div>
+        <div class="col col-12">
+          <div class="p-3 bg-light rounded-3 border h-100">
+            <strong id="countSame" class="d-block fs-4 fw-bold text-secondary">0</strong>
+            <span class="small text-secondary">Parágrafos iguais</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Legenda -->
+      <div class="d-flex flex-wrap gap-3 gap-md-4 small text-secondary my-3">
+        <span class="d-flex align-items-center gap-2">
+          <span class="legend-dot removed"></span> Removido no original
+        </span>
+        <span class="d-flex align-items-center gap-2">
+          <span class="legend-dot added"></span> Adicionado no atualizado
+        </span>
+        <span class="d-flex align-items-center gap-2">
+          <span class="legend-dot moved"></span> Mesmo conteúdo em outra posição
+        </span>
+      </div>
+
+      <!-- Cabeçalho das Colunas (Sticky) -->
+      <div class="row g-3 sticky-top bg-white py-2 border-bottom z-2 d-none d-md-flex">
+        <div class="col-md-6">
+          <div class="fw-bold text-dark">Documento original</div>
+          <small id="headingA" class="text-secondary text-break"></small>
+        </div>
+        <div class="col-md-6">
+          <div class="fw-bold text-dark">Documento atualizado</div>
+          <small id="headingB" class="text-secondary text-break"></small>
+        </div>
+      </div>
+
+      <!-- Container de Comparação -->
+      <div id="comparison" class="pt-3 d-flex flex-column gap-2" aria-live="polite"></div>
+
+      <!-- Estado Vazio (Sem diferenças) -->
+      <div id="emptyState" class="alert alert-success text-center fw-semibold my-3 mb-0 d-none" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>Os documentos têm o mesmo texto. Nenhuma diferença encontrada.
+      </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer class="mt-4 pt-2 text-secondary small">
+      <p class="mb-1">Os documentos são lidos no próprio navegador. Não são enviados para um servidor por esta ferramenta.</p>
+      <p class="mb-0">Observação: a comparação considera o texto extraído; imagens, formatação, comentários e alterações controladas do Word não são comparados.</p>
+    </footer>
+
+  </main>
+</body>
+
+<script src="../../js/mammoth.browser.min.js"></script>
+<script src="../../js/diff.min.js"></script>
+<script defer src="script.js"></script>
+<script src="../../theme.js"></script>
+</html>

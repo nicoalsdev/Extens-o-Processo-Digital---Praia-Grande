@@ -57,7 +57,7 @@ function applyGlobalTheme(config) {
             box-shadow: 0 4px 12px rgba(0,0,0,${isDark ? '0.4' : '0.08'}) !important;
         }
 
-        
+
         .board { background-color: ${boardBg} !important; border-radius: 12px !important; }
 
         ${isDark ? `
@@ -84,6 +84,43 @@ function applyGlobalTheme(config) {
             .bg-light { background-color:#121212 !important}
             .bg-dark, .btn-dark { background-color:#ddd !important}
 
+/* Comparador WORD */
+div.diff-cell.removed,
+.diff-cell.bg-white.removed {
+    background-color: #2c1d1e !important; /* Fundo escuro avermelhado sutil */
+    border-color: #f27a7a !important;
+    color: #e0e0e0 !important;
+}
+
+div.diff-cell.added,
+.diff-cell.bg-white.added {
+    background-color: #1b2a21 !important; /* Fundo escuro esverdeado sutil */
+    border-color: #489d60 !important;
+    color: #e0e0e0 !important;
+}
+
+/* Ajuste do rótulo "Texto anterior" / "Texto novo" */
+.diff-cell .row-label {
+    color: #aaaaaa !important;
+}
+
+/* Ajuste de contraste para as marcações de alteração */
+.diff-cell del {
+    background-color: rgba(242, 122, 122, 0.25) !important;
+    color: #ff9999 !important;
+    text-decoration: line-through;
+    padding: 0 3px;
+    border-radius: 3px;
+}
+
+.diff-cell ins {
+    background-color: rgba(72, 157, 96, 0.25) !important;
+    color: #85e0a3 !important;
+    text-decoration: none;
+    padding: 0 3px;
+    border-radius: 3px;
+}
+
 .feature-block, [style*="#f1f8ff"] {
     background-color: #1e1e1e !important; 
     border-left-color: #0d6efd !important; /* Mantém a borda visível */
@@ -103,10 +140,10 @@ function applyGlobalTheme(config) {
             }
             .pd-sidebar .navbar-nav .active .dropdown-toggle{
             background-color: #bbbbbb !important;
-           
+
             }
               .pd-sidebar .navbar-nav .active .dropdown-toggle span, .pd-sidebar .navbar-nav .active .dropdown-toggle label{
-            
+
             color: #1a1a1a !important;
             }
             .fa{
@@ -160,7 +197,7 @@ div.form-upload, form.form-upload {
 [style*="border-left: 6px solid rgb(108, 117, 125)"] {
     border-left-color: #ffffff !important;
 }
-        
+
 [style*="color:#444A4F"]{
             color:#fff !important;
 }
@@ -278,7 +315,7 @@ div.form-upload, form.form-upload {
 .swal2-icon.swal2-success [class^='swal2-success-line'] {
     background-color: #28a745 !important;
 }
-            
+
 
 
 body tr.tr-selecionada > td {
@@ -461,7 +498,7 @@ body #customContextMenu .dropdown-item:hover {
         input:checked + .slider { background-color: #0d6efd; }
         input:checked + .slider:before { transform: translateX(18px); }
 
-       
+
 
 /* Para garantir que o ícone herde */
 .text-info-emphasis .glyphicon,
@@ -675,7 +712,7 @@ body #customContextMenu .dropdown-item:hover {
 
         if (isDark && 
             window.location.href.startsWith('https://processodigital.praiagrande.sp.gov.br/')
-            ) {
+        ) {
             const style = document.createElement('style');
         style.id = 'ext-dark-theme-global';
 
@@ -967,7 +1004,7 @@ span:not([class*="tag"]):not([class*="tags"]):not([class*="badge"]) {
         color: #ffb733 !important;
     }
 
-            
+
 
     /* Destaque forte */
     b.title,
@@ -1090,14 +1127,15 @@ span:not([class*="tag"]):not([class*="tags"]):not([class*="badge"]) {
             .qtm-pill span{
             background-color: #1e1e1e !important;
             }
-            
+
+      
 
 
 /* Ajustes para Modo Escuro */
             ${isDark ? `
 
 
-                
+
 
     /* Tooltips (Dicas curtas) */
     .tooltip-inner {
@@ -1173,7 +1211,7 @@ body .pg-panel-header .pg-buttons > a.pg-icons{
     background-color: #bbbbbb !important;
     color: #2a2a2a !important;
   }
-              
+
 
 
     .pg-text-container .pg-text-middle > a.btn{
@@ -1347,22 +1385,22 @@ div .form-control[readonly] {
             const darkSwitch = document.getElementById('theme-dark-switch');
             
          const darkModeToggle = document.getElementById('gridCheck'); // Ou o ID que você usa
-if (darkModeToggle) {
-    darkModeToggle.checked = statusDoTema; 
-}
-            
-            darkSwitch.onchange = saveTheme;
+         if (darkModeToggle) {
+            darkModeToggle.checked = statusDoTema; 
+        }
 
-            if (isKanban) {
-                const pageInput = document.getElementById('theme-page-color');
-                const boardInput = document.getElementById('theme-board-color');
-                pageInput.value = config.page || "#3a546e";
-                boardInput.value = config.board || "#e7e7e7";
-                
-                pageInput.oninput = saveTheme;
-                boardInput.oninput = saveTheme;
-            }
-        });
+        darkSwitch.onchange = saveTheme;
+
+        if (isKanban) {
+            const pageInput = document.getElementById('theme-page-color');
+            const boardInput = document.getElementById('theme-board-color');
+            pageInput.value = config.page || "#3a546e";
+            boardInput.value = config.board || "#e7e7e7";
+
+            pageInput.oninput = saveTheme;
+            boardInput.oninput = saveTheme;
+        }
+    });
 
     // Fecha o painel se clicar fora
         document.addEventListener('click', (e) => {

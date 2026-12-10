@@ -1,0 +1,209 @@
+Markdown
+# Plano de Interligação Funcional: Assinador × Kanban × Sistema de E-mails
+
+Este documento define a arquitetura revisada para conectar os **Grupos do Assinador**, o **Kanban / Sub-Kanban** e os **Geradores de E-mail (Convocação Geral e Individual)** mantendo controle manual sobre o vínculo de processos cíclicos e preservando a gestão híbrida (digital + física/externa) no Sub-Kanban.
+
+---
+
+## 1. Premissas e Regras de Negócio
+
+1. **Vínculo Controlado via Grupos do Assinador:** Não haverá importação automática cega por número de processo (evitando conflito com processos cíclicos antigos). O vínculo será disparado **manualmente a partir de um Grupo criado no `lista_assinador`**, escolhendo exatamente para qual card ativo do Kanban aqueles documentos vão.
+2. **Sub-Kanban Preservado e Híbrido:** O Sub-Kanban (`kanban_processo.html`) continua sendo a fonte principal de organização das empresas, pois muitas assinam fisicamente ou por plataformas externas. Os documentos digitais vinculados entram como enriquecimento dos cards de empresas (com links e status de assinatura digital), sem impedir edição ou movimentação manual.
+3. **Extração Automática de Objeto e Modalidade:** Reutilização da função existente de extração de metadados (Objeto do Termo e Modalidade/Número da Licitação) para preencher automaticamente tanto a **Convocação Geral** quanto as **Convocações Individuais** sem redigitação.
+4. **Nomes dos Representantes vindos do Sub-Kanban:** Na **Convocação Individual**, ao selecionar a empresa/termo, os campos de representantes (`nome_representante1` e `nome_representante2`) são preenchidos automaticamente a partir do cadastro da empresa no Sub-Kanban.
+5. **Prorrogação Sincronizada com o Kanban:** Ao prorrogar uma convocação, o sistema soma automaticamente **+5 dias úteis** ao prazo da task no Kanban (`dataPrazo`), registra no histórico do processo e exibe um indicador visual permanente no modal informando que o processo foi prorrogado.
+
+---
+
+## 2. Estrutura de Dados Unificada (`chrome.storage.local`)
+
+Migração dos dados de convocação do `localStorage` para o `chrome.storage.local`, permitindo leitura e escrita simultânea entre todas as telas da extensão.
+
+### 2.1. Extensão do `processData[processId]` (Kanban)
+```json
+{
+  "processNumber": "14800/2021 A.1 D",
+  "board": "Aguardando Assinatura",
+  "dataPrazo": "2026-12-17",
+  "prorrogado": true,
+  "dataProrrogacao": 1796908800000,
+  "qtdProrrogacoes": 1,
+  "grupoAssinadorVinculado": "Pregão 014/2025 - Lote 1",
+  "metadadosLicitacao": {
+    "tipoTermo": "Termo de Ata ",
+    "objetoTermo": "DE REGISTRO DE PREÇOS PARA AQUISIÇÃO...",
+    "modalidade": "Pregão Eletrônico nº ",
+    "numeroModalidade": "014/2025"
+  }
+}
+2.2. Extensão do subKanbanData[processId] (Empresas / Termos)
+Cada empresa no Sub-Kanban passa a comportar o vínculo opcional com os dois arquivos do Assinador Digital (Termo Principal + Anexo LC-01 TCN) e os dados dos representantes:
+
+JSON
+{
+  "emp_1796900001": {
+    "nome": "EMPRESA ALFA LTDA",
+    "cnpj": "00.000.000/0001-00",
+    "email": "contato@empresaalfa.com.br",
+    "representante1": "João da Silva",
+    "representante2": "Maria Oliveira",
+    "tipoAssinatura": "digital",
+    "status": "Aguardando Assinatura",
+    "incluirTCN": true,
+    "assinadorDocs": {
+      "principal": {
+        "sharepointId": 9821,
+        "idAssinador": "A9B8C7D6E5F4...",
+        "titulo": "14800/2021 - ATA 01 - EMPRESA ALFA",
+        "link": "[https://assinadordigitalexterno.praiagrande.sp.gov.br/assinar/A9B8C7](https://assinadordigitalexterno.praiagrande.sp.gov.br/assinar/A9B8C7)...",
+        "assinadoDigital": false
+      },
+      "anexoTCN": {
+        "sharepointId": 9822,
+        "idAssinador": "Z1Y2X3W4V5U6...",
+        "titulo": "14800/2021 - TCN ATA 01 - EMPRESA ALFA",
+        "link": "[https://assinadordigitalexterno.praiagrande.sp.gov.br/assinar/Z1Y2X3](https://assinadordigitalexterno.praiagrande.sp.gov.br/assinar/Z1Y2X3)...",
+        "assinadoDigital": false
+      }
+    },
+    "emailIndividualGerado": false
+  }
+}
+2.3. Chave convocacoesData[processId] (E-mails Gerais e Controle de Prorrogação)
+Substitui o localStorage.emailsGerais mantendo compatibilidade com a tela emails.html:
+
+JSON
+{
+  "processId": "123456",
+  "numeroProcesso": "14800/2021 A.1 D",
+  "tipoTermo": "Termo de Ata ",
+  "objetoTermo": "DE REGISTRO DE PREÇOS PARA AQUISIÇÃO...",
+  "modalidade": "Pregão Eletrônico nº ",
+  "numeroModalidade": "014/2025",
+  "dataInicio": "2026-12-10",
+  "dataFim": "2026-12-17",
+  "numeroDiasUteis": 5,
+  "emailsCopia": "contratos.expedienteb@praiagrande.sp.gov.br; ...",
+  "prorrogado": false
+}
+3. Fluxo Operacional Passo a Passo
+Etapa 1: Criação da Task no Kanban + Extração Automática de Objeto e Modalidade
+Ao criar ou abrir um processo no Kanban (kanban.js), a extensão executa a função extratora já existente para capturar Objeto e Modalidade/Número do processo.
+
+Esses dados são salvos em processData[processId].metadadosLicitacao.
+
+Caso o extrator ainda não tenha rodado para aquele processo, ele é acionado automaticamente ao abrir o modal do processo ou ao abrir o gerador de e-mails.
+
+Etapa 2: Agrupamento e Vínculo Manual no lista_assinador
+No lista_assinador.html, você cria um Grupo (ex.: "Ata 014/2025 - Remessa 1") e adiciona nele apenas os documentos referentes ao ciclo atual que está trabalhando (ignorando processos antigos).
+
+Quando um grupo estiver selecionado no #selectGrupo, exibe-se ao lado dos botões de grupo o botão:
+
+🔗 Vincular Grupo ao Kanban
+
+Fluxo ao clicar em "Vincular Grupo ao Kanban":
+
+Abre um modal (Swal.fire) listando os cards ativos do Kanban (com busca rápida por número/descrição, destacando cards do mesmo número de processo no topo, mas permitindo escolher qualquer card).
+
+Ao confirmar o card destino (processId):
+
+O sistema pareia os documentos do grupo em duplas (Documento Principal + Anexo LC-01 TCN) identificando palavras-chave no Title (TCN, CIÊNCIA, NOTIFICAÇÃO, LC-01).
+
+Exibe uma prévia rápida para conferência (Empresa / Termo → Link 1 + Link 2) antes de gravar.
+
+Grava os pares dentro de subKanbanData[processId]:
+
+Se a empresa já existir no Sub-Kanban (cadastrada previamente), mescla os links principal e anexoTCN nela sem apagar o nome dos representantes ou observações já anotadas.
+
+Se não existir, cria o item no Sub-Kanban com os links vinculados.
+
+Salva o nome do grupo em processData[processId].grupoAssinadorVinculado.
+
+Etapa 3: Gestão Híbrida no Sub-Kanban (kanban_processo.html)
+O Sub-Kanban mantém todas as suas colunas e controles manuais intactos para empresas que assinam fisicamente ou em outra plataforma.
+
+Adicionais visuais no card da empresa dentro do Sub-Kanban:
+
+Campos editáveis para Representante 1 e Representante 2 (usados depois na Convocação Individual).
+
+Ícones/atalhos diretos para abrir o Link do Termo e o Link do Anexo TCN (quando vinculados do Assinador).
+
+Indicador de status da assinatura digital (ex.: Digital: 2/2 assinado ou Assinatura Física/Externa).
+
+Botão direto "Gerar E-mail Individual" no próprio card da empresa, abrindo o gerador já apontando para aquele termo específico.
+
+Etapa 4: Convocação Geral (convocacao_geral.html)
+Abertura: Pode ser aberta pelo botão "Convocação Geral" dentro do modal do processo no Kanban (convocacao_geral.html?processId=123456) ou pelo menu de e-mails.
+
+Preenchimento Automático:
+
+numero_processo_1 ← processData[processId].processNumber
+
+objeto_termo_1 ← metadadosLicitacao.objetoTermo (via função extratora)
+
+modalidade_licitacao_1 ← metadadosLicitacao.modalidade + numeroModalidade (via função extratora)
+
+Ao clicar em "Gerar E-mail":
+
+Salva os dados em chrome.storage.local.convocacoesData[processId].
+
+Sincroniza o dataPrazo do card no Kanban com a data_fim gerada no e-mail.
+
+Etapa 5: Convocação Individual (convocacao_individual.html)
+Abertura: Acessada pelo botão "Convocações Individuais" no modal do Kanban, pelo card da empresa no Sub-Kanban ou pelo botão "Usar" em emails.html.
+
+Seletor de Empresa / Termo do Processo:
+
+No topo do formulário, um <select> lista todas as empresas/termos cadastrados no subKanbanData[processId] (mostrando um check ✅ nas que já tiveram e-mail gerado).
+
+Preenchimento 100% Automático ao selecionar a empresa:
+
+Tipo de Termo, Objeto, Modalidade e Número da Licitação: carregados de convocacoesData[processId] / função extratora.
+
+Número do Processo: carregado do processo vinculado.
+
+Representante 1 e Representante 2: lidos diretamente de subKanbanData[processId][empresaId].representante1 e representante2. (Se o usuário editar o nome no formulário, pode salvar de volta no Sub-Kanban).
+
+Link 1 (link_assinatura1) e Link 2 (link_assinatura2): preenchidos automaticamente com assinadorDocs.principal.link e assinadorDocs.anexoTCN.link.
+
+Checkbox incluir_tcn: marcado automaticamente se existir anexoTCN, ou desmarcado se o termo tiver apenas 1 documento.
+
+Datas (Início e Fim): herdadas da Convocação Geral (ou recalculadas considerando feriados do storage).
+
+Fluxo Ágil para Múltiplos Termos (ex.: 47 termos):
+
+Botão "Gerar, Copiar Formatado e Próximo": gera o HTML, copia para a área de transferência via ClipboardItem, marca emailIndividualGerado = true no Sub-Kanban e avança automaticamente para o próximo termo pendente.
+
+Etapa 6: Prorrogação Sincronizada (E-mails ↔ Kanban)
+Gatilho: Ao clicar em "Prorrogar" na tela emails.html (ou em um botão "Prorrogar Prazo (+5d úteis)" dentro do próprio modal do processo no Kanban):
+
+Ações Executadas Simultaneamente:
+
+Calcula +5 dias úteis (respeitando fins de semana e a lista de feriados gpd_calendario_feriados_cache_v1 / municipais_v1 do chrome.storage.local).
+
+Atualiza convocacoesData[processId].dataFim, numeroDiasUteis (+5) e marca prorrogado = true.
+
+Atualiza processData[processId].dataPrazo para a nova data no Kanban (removendo instantaneamente o alerta vermelho de vencido do card).
+
+Grava processData[processId].prorrogado = true e dataProrrogacao = Date.now().
+
+Adiciona entrada no histórico do card: "Prazo prorrogado em +5 dias úteis (novo prazo: DD/MM/AAAA)".
+
+Gera o texto HTML de prorrogação pronto para copiar/colar no e-mail.
+
+Destaque Visual no Modal do Kanban (taskModal):
+
+Quando processData[processId].prorrogado === true, exibe um badge/alerta destacado ao lado do campo Data de Prazo no modal:
+
+⏳ Prazo Prorrogado (+5d úteis) com tooltip mostrando a data em que a prorrogação foi aplicada.
+
+4. Ordem de Implementação Sugerida
+convocacao-storage.js (Camada Compartilhada): Criar helper para gerenciar convocacoesData e subKanbanData no chrome.storage.local (migrando o localStorage antigo na primeira execução) e centralizar o cálculo de dias úteis com feriados.
+
+Vínculo de Grupo no lista_assinador.js: Adicionar o botão "Vincular Grupo ao Kanban", o seletor de cards ativos do Kanban e o pareador de duplas (Termo + Anexo TCN) gravando em subKanbanData[processId].
+
+Integração com o Extrator + convocacao_geral.js: Conectar a função existente de extração de Objeto/Modalidade e salvar os dados vinculados ao processId.
+
+Seletor de Empresas e Representantes no convocacao_individual.js: Puxar empresas, links e nomes dos representantes diretamente do subKanbanData[processId] com fluxo "Copiar e Próximo".
+
+Prorrogação Sincronizada e Badge no kanban.html / kanban.js: Conectar o botão de prorrogação (+5 dias úteis considerando feriados), atualizar dataPrazo e exibir a marcação "Prorrogado" no modal do processo.
