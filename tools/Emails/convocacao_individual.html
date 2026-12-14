@@ -1,246 +1,184 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerador de E-mail - Convoca&ccedil;&atilde;o Digital</title>
+    <title>Convocação Individual - Assinatura Digital</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-        }
-        form {
-            margin-bottom: 20px;
-            padding: 15px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            background-color: #f4f4f4;
-        }
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-            color: #555;
-        }
-        textarea {
-            width: calc(100% - 20px);
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            box-sizing: border-box;
-            font-size: 14px;
-        }
-
-        .input30{
-            width: calc(30% - 20px);
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            box-sizing: border-box;
-            font-size: 14px;
-            margin-left: 10px;
-        }
-
-        .input50{
-            width: calc(50% - 20px);
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            box-sizing: border-box;
-            font-size: 14px;
-            margin-left: 10px;
-        }
-        .input70{
-            width: calc(70% - 20px);
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            box-sizing: border-box;
-            font-size: 14px;
-            margin-left: 10px;
-        }
-        .input100{
-             width: calc(100% - 20px);
-            padding: 10px;
-            margin-bottom: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            box-sizing: border-box;
-            font-size: 14px;
-
-            margin-left: 10px;
-        }
-
-        textarea {
-            resize: vertical;
-            height: 100px;
-        }
-        button {
-            padding: 10px 15px;
-            cursor: pointer;
-            background-color: #007BFF;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            font-size: 14px;
-        }
-        button:hover {
-            background-color: #0056b3;
-        }
-        #email_gerado {
-            margin-top: 30px;
-            padding: 15px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            background-color: #ffffff;
-            font-size: 14px;
-            line-height: 1;
-            white-space: pre-wrap;
-            font-family: Arial, sans-serif; /* Alterado para Arial */
-            position: relative; /* Para posicionar o botão de copiar */
-        }
-        #email_gerado h2{
-            color: #2c3e50;
-            margin-bottom: 10px;
-        }
-        .data-manual {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .hidden {
-            display: none;
-        }
-        #copiar_email {
-            position: absolute;
-            top: 10px;
-            right: 130px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 12px;
-            transition: background-color 0.3s ease;
-        }
-        #copiar_email:hover {
-            background-color: #367c39;
-        }
-        #copiar_email:active {
-            background-color: #2b5e2e;
-        }
-        #selecionar_email {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background-color: #007BFF;
-            color: white;
-            border: none;
-            padding: 8px 12px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 12px;
-            transition: background-color 0.3s ease;
-        }
-        #selecionar_email:hover {
-            background-color: #0056b3;
-        }
-        #selecionar_email:active {
-            background-color: #004080;
-        }
-
-        .checkbox-container {
-    display: flex;
-    align-items: center;
-    margin-top: 10px;
-    margin-bottom: 15px;
-}
-
-.checkbox-container input[type="checkbox"] {
-    width: auto; /* Impede que o checkbox ocupe 100% da largura */
-    margin: 0 8px 0 0;
-    cursor: pointer;
-}
-
-.label-inline {
-    display: inline;
-    margin-bottom: 0;
-    cursor: pointer;
-    font-weight: bold;
-    color: #555;
-}
+        .hidden { display: none !important; }
+        body { padding: 20px; background: #f8f9fa; }
+        .card { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .btn-primary { background: #007bff; border: none; }
+        .btn-primary:hover { background: #0056b3; }
+        #output_email { white-space: pre-wrap; font-family: "Century Gothic", sans-serif; font-size: 13px; line-height: 1.25; }
+        #email_gerado { border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; background: white; }
+        .empresa-selector { margin-bottom: 20px; }
+        .empresa-progress { font-size: 0.85rem; }
+        .empresa-option-completed { color: #198754; }
+        .empresa-option-pending { color: #dc3545; }
+        .btn-success { background: #198754; border: none; }
+        .btn-success:hover { background: #157347; }
+        .btn-success:disabled { background: #6c757d; }
     </style>
 </head>
 <body>
-    <h1>Convocação para assinatura de Termos/Contratos (Assinatura Digital com link)</h1>
+    <div class="container">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">📨 Convocação Individual para Assinatura Digital</h4>
+                <span id="modoBadge" class="badge bg-warning text-dark hidden">Modo: Único (Direto do Assinador)</span>
+            </div>
+            <div class="card-body">
+                <form id="formConvocacaoIndividual">
+                    <!-- Selector de Empresa (Modo Lote - Sub-Kanban) -->
+                    <div class="row mb-3 empresa-selector hidden" id="empresaSelectorRow">
+                        <div class="col-12">
+                            <label for="selectEmpresaSubKanban" class="form-label fw-bold">Empresa / Termo *</label>
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <select class="form-select" id="selectEmpresaSubKanban" style="min-width: 300px; flex: 1;" required>
+                                    <option value="">Selecione a empresa/termo...</option>
+                                </select>
+                                <span id="progressoConvocacao" class="empresa-progress fw-bold text-secondary"></span>
+                            </div>
+                            <small class="text-muted">Empresas do Sub-Kanban vinculado ao processo</small>
+                        </div>
+                    </div>
 
-    <form id="convocacao_digital_form">
-        <label for="objeto_termo_1">Objeto do termo. EX.: Termo de Ata para Registro de Pre&ccedil;os:</label>
+                    <!-- Row 1: col-3 Tipo de Termo | col-9 Objeto -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3">
+                            <label for="tipo_termo" class="form-label fw-bold">Tipo de Termo *</label>
+                            <select class="form-select" id="tipo_termo" required>
+                                <option value="">Selecione...</option>
+                                <option value="Termo de Ata">Termo de Ata</option>
+                                <option value="Termo de Aditamento">Termo de Aditamento</option>
+                                <option value="Contrato">Contrato</option>
+                                <option value="Termo de Homologação e Adjudicação">Termo de Homologação e Adjudicação</option>
+                                <option value="Termo de Ratificação">Termo de Ratificação</option>
+                                <option value="Termo de Apostilamento">Termo de Apostilamento</option>
+                                <option value="Termo de Compromisso">Termo de Compromisso</option>
+                                <option value="Outro">Outro</option>
+                            </select>
+                        </div>
+                        <div class="col-md-9">
+                            <label for="objeto_termo_1" class="form-label fw-bold">Objeto do Termo *</label>
+                            <textarea class="form-control" id="objeto_termo_1" rows="2" required placeholder="Será preenchido automaticamente se houver processo vinculado..."></textarea>
+                        </div>
+                    </div>
 
-        <select class='input30' id="tipo_termo" name="tipo_termo" required>  
-                <option value="Termo de Ata ">Termo de Ata </option>
-                <option value="Termo de Prorrogação ">Termo de Prorrogação</option>
-                <option value="Contrato">Contrato</option>
-                <option value="Termo de Prorrogação de Ata">Termo de Prorrogação de Ata</option>
-                <option value=" ">Vazio</option>
-        </select>
-        <input class='input70' type="text" id="objeto_termo_1" name="objeto_termo_1" required value='DE REGISTRO DE PREÇOS PARA AQUISIÇÃO ...'>
-        <div class="checkbox-container">
-    <input type="checkbox" id="incluir_tcn" name="TCN" checked>
-    <label for="incluir_tcn" class="label-inline">Incluir Termo de Ciência e Notificação</label>
-</div>
-        <label for="modalidade_licitacao_1">Modalidade da licita&ccedil;&atilde;o. EX.: Preg&atilde;o Eletr&ocirc;nico n&ordm;. 060/2024:</label>
-        <select class='input30' id="modalidade_licitacao_1" name="modalidade_licitacao_1" required>  
-                <option value="Pregão Eletrônico nº ">Pregão Eletônico nº</option>
-                <option value="Chamamento Público nº ">Chamamento Público nº</option>
-                <option value=" ">Vazio</option>
-        </select>
-           
-        <input class='input70'  type="text" id="modalidade_licitacao_2" name="modalidade_licitacao_2" required value='' placeholder="014/2025">
+                    <!-- Row 2: col-12 Incluir TCN -->
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="incluir_tcn">
+                                <label class="form-check-label fw-bold" for="incluir_tcn">Incluir ANEXO LC-01 - TERMO DE CIÊNCIA E DE NOTIFICAÇÃO (TCN)</label>
+                            </div>
+                        </div>
+                    </div>
 
+                    <!-- Row 3: col-6 Número Processo | col-6 Modalidade -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="numero_processo_1" class="form-label fw-bold">Número do Processo *</label>
+                            <input type="text" class="form-control" id="numero_processo_1" required placeholder="Ex: 12345/2024">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="modalidade_licitacao" class="form-label fw-bold">Modalidade *</label>
+                            <input type="text" class="form-control" id="modalidade_licitacao" required placeholder="Ex: Pregão Eletrônico 45/2024">
+                        </div>
+                    </div>
 
-        <label for="numero_processo_1">Número do processo:</label>
-        <input class='input30' type="text" id="numero_processo_1" name="numero_processo_1" placeholder="14800/2021 A.1 D" required>
+                    <hr>
+                    <h5 class="mb-3">👥 Representantes e Links de Assinatura</h5>
 
-        <label for="nome_representante">Nome dos Representantes da Empresa e Link:</label>
-                <input class='input50' type="text" id="nome_representante1" name="nome_representante1" placeholder="Representante 1" required>
-                <input class='input50' type="text" id="nome_representante2" name="nome_representante2" placeholder="Representante 2">
+                    <!-- Row 4: col-6 Representante 1 | col-6 Representante 2 -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="nome_representante1" class="form-label fw-bold">Representante 1 *</label>
+                            <input type="text" class="form-control" id="nome_representante1" required placeholder="Nome completo do 1º representante">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="nome_representante2" class="form-label">Representante 2</label>
+                            <input type="text" class="form-control" id="nome_representante2" placeholder="Nome completo do 2º representante (opcional)">
+                        </div>
+                    </div>
 
-        <label for="link_assinatura">Nome dos Representantes da Empresa e Link:</label>
-        <input class='input50' type="text" id="link_assinatura1" name="link_assinatura1" placeholder="Link para o Termo" required>
-        <input class='input50' type="text" id="link_assinatura2" name="link_assinatura2" placeholder="Link para o Anexo de Ciência." required>
+                    <!-- Row 5: col-12 Link 1 -->
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label for="link_assinatura1" class="form-label fw-bold">Link Assinatura 1 *</label>
+                            <input type="url" class="form-control" id="link_assinatura1" required placeholder="https://assinador.praiagrande.sp.gov.br/...">
+                        </div>
+                    </div>
 
-        <label for="data_inicio_1">Data de In&iacute;cio:</label>
-        <input type="date" id="data_inicio_1" name="data_inicio_1" readonly class='input30'>
+                    <!-- Row 6: col-12 Link 2 -->
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label for="link_assinatura2" class="form-label">Link Assinatura 2 (TCN)</label>
+                            <input type="url" class="form-control" id="link_assinatura2" placeholder="Link do Anexo TCN (se houver)">
+                        </div>
+                    </div>
 
-        <div class="data-manual">
-            <label for="data_fim_manual">Data de Fim:</label>
-            <input type="date" id="data_fim_automatica" name="data_fim_automatica" readonly class='input30'>
-            <input type="checkbox" id="data_fim_manual_check" name="data_fim_manual_check" class=''>
-            <label for="data_fim_manual_check">Inserir data manualmente</label>
-            <input type="date" id="data_fim_manual" name="data_fim_manual" class="hidden input30">
+                    <hr>
+
+                    <!-- Row 7: col-6 Data 1 | col-6 Data 2 (ou Data Manual no mesmo lugar) -->
+                    <div class="row g-3 mb-4 align-items-start">
+                        <div class="col-md-6">
+                            <label for="data_inicio_1" class="form-label fw-bold">Data de Início *</label>
+                            <input type="date" class="form-control" id="data_inicio_1" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <!-- Bloco Data 2 (Automática) -->
+                            <div id="data_fim_automatica_row">
+                                <label for="data_fim_automatica" class="form-label fw-bold">Data de Fim (Automática - 5 dias úteis)</label>
+                                <input type="date" class="form-control" id="data_fim_automatica" readonly>
+                            </div>
+
+                            <!-- Bloco Data Manual (surge no lugar da Data 2) -->
+                            <div id="data_fim_manual_row" style="display: none;">
+                                <label for="data_fim_manual" class="form-label fw-bold">Data de Fim Manual *</label>
+                                <input type="date" class="form-control" id="data_fim_manual" required>
+                            </div>
+
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="data_fim_manual_check">
+                                <label class="form-check-label" for="data_fim_manual_check">Definir data de fim manualmente</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" id="GerarMail" class="btn btn-primary btn-lg">📧 Gerar E-mail</button>
+                        <button type="button" id="btnGerarCopiarProximo" class="btn btn-success btn-lg hidden">📧➡️ Gerar, Copiar Formatado e Próximo</button>
+                        <button type="button" id="btnCopiar" class="btn btn-secondary btn-lg">📋 Copiar</button>
+                        <button type="button" id="btnSelecionar" class="btn btn-outline-secondary btn-lg">🖱️ Selecionar</button>
+                    </div>
+                </form>
+            </div>
         </div>
 
-        <button type="button" id='GerarMail'>Gerar E-mail</button>
-         <button type="button" id="btnCopiar" hidden="true">Copiar sem formatação</button>
-    </form>
+        <div class="card hidden" id="email_gerado">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 id="titulo_email" class="mb-0"></h5>
+                <div>
+                    <button type="button" id="btnCopiarEmail" class="btn btn-sm btn-light me-2">📋 Copiar E-mail</button>
+                    <button type="button" id="btnSelecionarEmail" class="btn btn-sm btn-light">🖱️ Selecionar Tudo</button>
+                </div>
+            </div>
+            <div class="card-body" style="background-color: #fff;">
+                <div id="output_email"></div>
+            </div>
+        </div>
+    </div>
 
- <div id="email_gerado" class="hidden">
-
-   
-    <button type="button" id="btnSelecionar">Selecionar tudo</button>
-    <div id="titulo_email"></div>
-    <div id="output_email"></div>
-</div>
-
-<script src="theme.js"></script>
-    <script src='convocacao_individual.js'></script>
-
-
+    <!-- Scripts: Bridge primeiro, depois extrator, depois lógica da página -->
+    <script src="../../js/pdf.min.js"></script>
+    <script src="../../convocacao-bridge.js"></script>
+    <script src="../../tcn_extractor.js"></script>
+    <script src="../../Buscador/app.js"></script>
+    <script src="convocacao_individual.js"></script>
+    <script src="../../theme.js"></script>
 </body>
 </html>

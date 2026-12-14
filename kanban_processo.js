@@ -2,9 +2,10 @@ const urlParams = new URLSearchParams(window.location.search);
 const processId = urlParams.get('processId');
 const processNumber = urlParams.get('processNumber') || processId;
 
-document.getElementById('tituloProcesso').textContent = processNumber;
 
-let empresasData = {}; 
+let empresasData = {};
+let currentEmpresaId = null;
+
 
 document.addEventListener('DOMContentLoaded', async () => {
     if (!processId) {
@@ -18,12 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // Valida se o ID realmente existe persistido no storage antes de abrir
-    const existeNoStorage = await new Promise(resolve => {
-        chrome.storage.local.get(['subKanbanData'], (result) => {
-            const allSub = result.subKanbanData || {};
-            resolve(!!allSub[processId]);
-        });
-    });
+    const existeNoStorage = await ConvocacaoBridge.getSubKanbanData().then(allSub => !!allSub[processId]);
 
     if (!existeNoStorage) {
         if (typeof Swal !== 'undefined') {
@@ -38,36 +34,242 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('tituloProcesso').textContent = processNumber;
     await carregarDados();
     inicializarSortables();
+    configurarEventosModais();
+
+    // Executa automaticamente a verificação de assinaturas assim que o kanban_processo abrir
+    await sincronizarStatusAssinaturas(true);
+
+    // Vincula o botão manual caso exista no HTML
+    document.getElementById('btnSincronizarAssinaturas')?.addEventListener('click', () => {
+        sincronizarStatusAssinaturas(false);
+    });
 });
 
-
 async function carregarDados() {
-    return new Promise(resolve => {
-        chrome.storage.local.get(['subKanbanData'], (result) => {
-            empresasData = (result.subKanbanData || {})[processId] || {};
-            renderizarCards();
-            resolve();
-        });
-    });
+    const allSub = await ConvocacaoBridge.getSubKanbanData();
+    empresasData = allSub[processId] || {};
+    renderizarCards();
 }
 
 async function salvarDados() {
-    return new Promise(resolve => {
-        chrome.storage.local.get(['subKanbanData'], (result) => {
-            const allSubKanbans = result.subKanbanData || {};
-            allSubKanbans[processId] = empresasData;
-            chrome.storage.local.set({ subKanbanData: allSubKanbans }, () => resolve());
-        });
-    });
+    await ConvocacaoBridge.setSubKanbanData(processId, empresasData);
+}
+// =========================================================================
+// SINCRONIZAÇÃO AUTOMÁTICA DE ASSINATURAS COM O ASSINADOR DIGITAL EXTERNO
+// =========================================================================
+function normalizarNomeAssinante(str) {
+    return (str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .trim();
 }
 
-let currentEmpresaId = null;
+function obterNomesInternosPrefeitura() {
+    const internos = new Set([
+        "ALBERTO PEREIRA MOURAO", // Prefeito (não consta na lista de secretarias)
+        "SORAIA MOURAO MILAN"     // Variação sem abreviação retornada pelo Assinador
+    ]);
 
+    // Lê todos os secretários e subsecretários diretamente do secretarias.js
+    if (typeof secretarias !== "undefined" && Array.isArray(secretarias)) {
+        for (const sec of secretarias) {
+            if (sec?.nome) {
+                internos.add(normalizarNomeAssinante(sec.nome));
+            }
+        }
+    }
+    return internos;
+}
+
+async function consultarAssinaturasDocumento(idAssinador) {
+    if (!idAssinador) return [];
+    const url = `https://assinadordigitalexterno.praiagrande.sp.gov.br/sign/pades/signers/${idAssinador}`;
+    try {
+        const res = await fetch(url, { method: "GET", credentials: "include" });
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+    } catch (e) {
+        console.warn(`[SubKanban] Falha ao consultar assinador (${idAssinador}):`, e);
+        return [];
+    }
+}
+
+function verificarAssinaturaEmpresa(assinaturas, empresa) {
+    if (!Array.isArray(assinaturas) || assinaturas.length === 0) {
+        return { assinou: false, dataMaisRecente: null };
+    }
+
+    const rep1 = normalizarNomeAssinante(empresa.representante1);
+    const rep2 = normalizarNomeAssinante(empresa.representante2);
+    const repsCadastrados = [rep1, rep2].filter(Boolean);
+    const nomesPrefeitura = obterNomesInternosPrefeitura();
+
+    const assinaturasEmpresa = assinaturas.filter(a => {
+        const nome = normalizarNomeAssinante(a.responsavel);
+        if (!nome) return false;
+
+        // Ignora qualquer secretário/subsecretário do secretarias.js e o Prefeito
+        if (nomesPrefeitura.has(nome)) return false;
+
+        // Se temos representantes cadastrados no card, exige correspondência com um deles
+        if (repsCadastrados.length > 0) {
+            return repsCadastrados.some(rep => nome.includes(rep) || rep.includes(nome));
+        }
+
+        // Sem representante cadastrado, aceita qualquer signatário externo (não Prefeitura)
+        return true;
+    });
+
+    if (assinaturasEmpresa.length === 0) {
+        return { assinou: false, dataMaisRecente: null };
+    }
+
+    let maiorTimestamp = 0;
+    for (const a of assinaturasEmpresa) {
+        const rawData = a.dataHora || a.data || a.created || a.dataAssinatura || a.Data || a.signedAt;
+        if (rawData) {
+            const dt = new Date(rawData);
+            if (!isNaN(dt.getTime()) && dt.getTime() > maiorTimestamp) {
+                maiorTimestamp = dt.getTime();
+            }
+        }
+    }
+
+    const dataFormatada = maiorTimestamp > 0
+        ? new Date(maiorTimestamp).toLocaleDateString("pt-BR")
+        : new Date().toLocaleDateString("pt-BR");
+
+    return { assinou: true, dataMaisRecente: dataFormatada };
+}
+
+async function sincronizarStatusAssinaturas(silencioso = true) {
+    const btn = document.getElementById("btnSincronizarAssinaturas");
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa fa-spinner fa-spin"></i> Verificando...`;
+    }
+
+    let houveAlteracao = false;
+    let totalAtualizados = 0;
+
+    try {
+        const empresas = Object.values(empresasData);
+
+        for (const emp of empresas) {
+            const docPrincipal = emp.assinadorDocs?.principal;
+            const docTCN = emp.assinadorDocs?.anexoTCN;
+
+            if (!docPrincipal?.idAssinador && !docTCN?.idAssinador) continue;
+            if (emp.status === "NaoAssinara") continue;
+
+            let mudouEstaEmpresa = false;
+            let dataAssinaturaEncontrada = emp.dataAssinatura || "";
+
+            // 1. Verifica Termo Principal
+            if (docPrincipal?.idAssinador) {
+                const assinaturasPrin = await consultarAssinaturasDocumento(docPrincipal.idAssinador);
+                const checkPrin = verificarAssinaturaEmpresa(assinaturasPrin, emp);
+
+                if (checkPrin.assinou) {
+                    if (!emp.assinaturaAjuste) {
+                        emp.assinaturaAjuste = true;
+                        emp.assinadorDocs.principal.assinadoDigital = true;
+                        mudouEstaEmpresa = true;
+                    }
+                    if (checkPrin.dataMaisRecente && dataAssinaturaEncontrada !== checkPrin.dataMaisRecente) {
+                        dataAssinaturaEncontrada = checkPrin.dataMaisRecente;
+                    }
+                }
+            }
+
+            // 2. Verifica Anexo TCN
+            if (docTCN?.idAssinador) {
+                const assinaturasTCN = await consultarAssinaturasDocumento(docTCN.idAssinador);
+                const checkTCN = verificarAssinaturaEmpresa(assinaturasTCN, emp);
+
+                if (checkTCN.assinou) {
+                    if (!emp.assinaturaTCN) {
+                        emp.assinaturaTCN = true;
+                        emp.assinadorDocs.anexoTCN.assinadoDigital = true;
+                        mudouEstaEmpresa = true;
+                    }
+                    if (!dataAssinaturaEncontrada && checkTCN.dataMaisRecente) {
+                        dataAssinaturaEncontrada = checkTCN.dataMaisRecente;
+                    }
+                }
+            }
+
+            // 3. Move o card conforme o estado real dos dois arquivos
+            const temDoisArquivos = !!(docPrincipal?.idAssinador && docTCN?.idAssinador);
+            const assinouOsDois = temDoisArquivos && !!emp.assinaturaAjuste && !!emp.assinaturaTCN;
+            const assinouPeloMenosUm = !!emp.assinaturaAjuste || !!emp.assinaturaTCN;
+
+            const statusAnterior = emp.status || "Pendente";
+            let novoStatus = statusAnterior;
+
+            if (assinouOsDois) {
+                novoStatus = "Assinada";
+            } else if (assinouPeloMenosUm) {
+                // Assinou só um dos dois -> garante que fique em Convocada
+                novoStatus = "Convocada";
+            }
+
+            if (novoStatus !== statusAnterior) {
+                emp.status = novoStatus;
+                mudouEstaEmpresa = true;
+            }
+
+            if (assinouPeloMenosUm && dataAssinaturaEncontrada && emp.dataAssinatura !== dataAssinaturaEncontrada) {
+                emp.dataAssinatura = dataAssinaturaEncontrada;
+                mudouEstaEmpresa = true;
+            }
+
+            if (mudouEstaEmpresa) {
+                houveAlteracao = true;
+                totalAtualizados++;
+            }
+        }
+
+        if (houveAlteracao) {
+            await salvarDados();
+            renderizarCards();
+            if (typeof Swal !== "undefined") {
+                Swal.fire({
+                    toast: true,
+                    position: "bottom-end",
+                    showConfirmButton: false,
+                    timer: 3500,
+                    icon: "success",
+                    title: `${totalAtualizados} empresa(s) atualizada(s) pelo Assinador!`
+                });
+            }
+        } else if (!silencioso && typeof Swal !== "undefined") {
+            Swal.fire({
+                toast: true,
+                position: "bottom-end",
+                showConfirmButton: false,
+                timer: 2500,
+                icon: "info",
+                title: "Nenhuma nova assinatura encontrada."
+            });
+        }
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa fa-sync-alt"></i> Sincronizar Assinaturas`;
+        }
+    }
+}
+// =========================================================================
+// RENDERIZAÇÃO DOS CARDS E MODAIS
+// =========================================================================
 function renderizarCards() {
     document.querySelectorAll('.task-list').forEach(col => col.innerHTML = '');
 
     const empresasArray = Object.values(empresasData);
-    
+
     empresasArray.sort((a, b) => {
         const ataA = a.ata ? String(a.ata) : '';
         const ataB = b.ata ? String(b.ata) : '';
@@ -77,7 +279,7 @@ function renderizarCards() {
     empresasArray.forEach(empresa => {
         const status = empresa.status || 'Pendente';
         let colId = '';
-        
+
         if (status === 'Pendente') colId = 'col-pendente';
         else if (status === 'Convocada') colId = 'col-convocada';
         else if (status === 'Assinada') colId = 'col-assinada';
@@ -86,39 +288,70 @@ function renderizarCards() {
         const colElement = document.getElementById(colId);
         if (colElement) {
             const card = document.createElement('div');
-            card.className = 'task'; 
+            card.className = 'task';
             card.dataset.id = empresa.id;
-            
-            let borderColor = '#6c757d'; 
+
+            let borderColor = '#6c757d';
             if (status === 'Convocada') borderColor = '#ffc107';
             if (status === 'Assinada') borderColor = '#198754';
             if (status === 'NaoAssinara') borderColor = '#dc3545';
-            
+
             card.style.setProperty('border-left', `6px solid ${borderColor}`, 'important');
 
             const tituloCard = empresa.ata ? `${empresa.ata} - ${empresa.nomeAbreviado}` : empresa.nomeAbreviado;
             const comentario = empresa.description || '';
 
+            const temAssinadorDocs = empresa.assinadorDocs && (empresa.assinadorDocs.principal || empresa.assinadorDocs.anexoTCN);
+            const badgeClass = temAssinadorDocs ? 'bg-primary' : 'bg-secondary';
+            const badgeText = temAssinadorDocs ? 'Digital' : 'Manual';
+            const badgeHtml = `<span class="badge ${badgeClass} me-2" style="font-size: 0.65rem;">${badgeText}</span>`;
+
+            const btnEmailHtml = `
+                <button type="button" class="btn btn-sm btn-outline-info ms-auto btn-email-individual  d-none" data-empresa-id="${empresa.id}" title="Gerar e-mail individual">
+                    <i class="fa fa-envelope"></i>
+                </button>
+            `;
+
             card.innerHTML = `
                 <div class="task-content" style="min-width: 0; overflow: hidden;">
-                    <span style="font-size: 13px;"><strong>${tituloCard.toUpperCase()}</strong></span>
-                    
+                    <div class="d-flex align-items-center gap-1 mb-1">
+                        ${badgeHtml}
+                        <span style="font-size: 13px;"><strong>${tituloCard.toUpperCase()}</strong></span>
+                    </div>
+
                     ${comentario ? `
                     <small class="text-secondary" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; margin-top: 2px;" title="${comentario}">
                         <i class="fa fa-quote-left"></i> ${comentario}
                     </small>` : ''}
-                    
+
                     ${empresa.dataAssinatura ? `<small class="due-date text-success" style="display: block; margin-top: 2px;"><i class="fa fa-check"></i> Assinado: ${empresa.dataAssinatura}</small>` : ''}
                 </div>
+                ${btnEmailHtml}
             `;
-            
-            card.addEventListener('click', () => abrirModalEmpresa(empresa.id));
+
+            card.addEventListener('click', (e) => {
+                if (!e.target.closest('.btn-email-individual')) {
+                    abrirModalEmpresa(empresa.id);
+                }
+            });
             colElement.appendChild(card);
         }
     });
 }
 
-// B) Atualização ao abrir o Modal (Carrega o comentário salvo)
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-email-individual');
+    if (btn) {
+        e.stopPropagation();
+        const empresaId = btn.dataset.empresaId;
+        abrirEmailIndividual(empresaId);
+    }
+});
+function abrirEmailIndividual(empresaId) {
+    const url = `tools/Emails/convocacao_individual.html?processId=${encodeURIComponent(processId)}&processNumber=${encodeURIComponent(processNumber)}&empresaId=${encodeURIComponent(empresaId)}`;
+    window.open(url, '_blank');
+}
+
 function abrirModalEmpresa(id) {
     currentEmpresaId = id;
     const empresa = empresasData[id];
@@ -126,18 +359,17 @@ function abrirModalEmpresa(id) {
     document.getElementById('modalEmpresaAta').textContent = empresa.ata || '-';
     document.getElementById('modalEmpresaNome').textContent = empresa.nomeAbreviado || '-';
     document.getElementById('modalEmpresaCnpj').textContent = empresa.cnpj || '-';
-    
-    // Carrega o comentário no Textarea
-    document.getElementById('modalEmpresaComentario').value = empresa.description || '';
 
-    // Checkboxes (Toggles)
+    document.getElementById('modalEmpresaComentario').value = empresa.description || '';
+    document.getElementById('modalEmpresaRep1').value = empresa.representante1 || '';
+    document.getElementById('modalEmpresaRep2').value = empresa.representante2 || '';
+
     document.getElementById('toggleAssinaturaAjuste').checked = !!empresa.assinaturaAjuste;
     document.getElementById('toggleAssinaturaTCN').checked = !!empresa.assinaturaTCN;
 
-    // Data Assinatura
     const inputData = document.getElementById('modalEmpresaDataAssinatura');
-    const dataSalva = empresa.dataAssinatura; 
-    
+    const dataSalva = empresa.dataAssinatura;
+
     if (dataSalva && dataSalva.includes('/')) {
         const [dia, mes, ano] = dataSalva.split('/');
         inputData.value = `${ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
@@ -145,15 +377,50 @@ function abrirModalEmpresa(id) {
         inputData.value = '';
     }
 
+    atualizarInfoAssinadorModal(empresa);
+
     const bs = window.bootstrap || bootstrap;
     if (bs) new bs.Modal(document.getElementById('empresaModal')).show();
 }
 
-// C) Atualização no botão de Salvar do Modal (Salva o comentário)
+function atualizarInfoAssinadorModal(empresa) {
+    const badge = document.getElementById('badgeTipoAssinatura');
+    const btnsContainer = document.getElementById('btnsAssinadorLinks');
+    const btnTermo = document.getElementById('btnAbrirTermoPrincipal');
+    const btnAnexo = document.getElementById('btnAbrirAnexoTCN');
+
+    const temAssinadorDocs = empresa.assinadorDocs && (empresa.assinadorDocs.principal || empresa.assinadorDocs.anexoTCN);
+
+    if (temAssinadorDocs) {
+        badge.textContent = 'Digital';
+        badge.className = 'badge bg-primary';
+        badge.style.fontSize = '0.8rem';
+        btnsContainer.classList.remove('d-none');
+
+        if (empresa.assinadorDocs.principal?.link) {
+            btnTermo.onclick = () => window.open(empresa.assinadorDocs.principal.link, '_blank');
+            btnTermo.style.display = 'inline-flex';
+        } else {
+            btnTermo.style.display = 'none';
+        }
+
+        if (empresa.assinadorDocs.anexoTCN?.link) {
+            btnAnexo.onclick = () => window.open(empresa.assinadorDocs.anexoTCN.link, '_blank');
+            btnAnexo.style.display = 'inline-flex';
+        } else {
+            btnAnexo.style.display = 'none';
+        }
+    } else {
+        badge.textContent = 'Físico / Externo';
+        badge.className = 'badge bg-secondary';
+        badge.style.fontSize = '0.8rem';
+        btnsContainer.classList.add('d-none');
+    }
+}
+
 document.getElementById('btnSalvarEdicaoEmpresa').addEventListener('click', async () => {
     if (!currentEmpresaId) return;
 
-    // Salva data
     const inputDataVal = document.getElementById('modalEmpresaDataAssinatura').value;
     let dataFormatada = "";
     if (inputDataVal) {
@@ -162,10 +429,10 @@ document.getElementById('btnSalvarEdicaoEmpresa').addEventListener('click', asyn
     }
     empresasData[currentEmpresaId].dataAssinatura = dataFormatada;
 
-    // Salva o Comentário
     empresasData[currentEmpresaId].description = document.getElementById('modalEmpresaComentario').value.trim();
+    empresasData[currentEmpresaId].representante1 = document.getElementById('modalEmpresaRep1').value.trim();
+    empresasData[currentEmpresaId].representante2 = document.getElementById('modalEmpresaRep2').value.trim();
 
-    // Salva toggles
     empresasData[currentEmpresaId].assinaturaAjuste = document.getElementById('toggleAssinaturaAjuste').checked;
     empresasData[currentEmpresaId].assinaturaTCN = document.getElementById('toggleAssinaturaTCN').checked;
 
@@ -178,7 +445,7 @@ document.getElementById('btnSalvarEdicaoEmpresa').addEventListener('click', asyn
         if (modalInstance) modalInstance.hide();
     }
 
-    if(typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2000, icon: 'success', title: 'Salvo com sucesso!'});
+    if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2000, icon: 'success', title: 'Salvo com sucesso!' });
 });
 
 document.getElementById('btnRemoverEmpresa').addEventListener('click', async () => {
@@ -199,7 +466,7 @@ document.getElementById('btnRemoverEmpresa').addEventListener('click', async () 
         delete empresasData[currentEmpresaId];
         await salvarDados();
         renderizarCards();
-        
+
         const bs = window.bootstrap || bootstrap;
         if (bs) bs.Modal.getInstance(document.getElementById('empresaModal')).hide();
         Swal.fire({ title: "Removida!", icon: "success", timer: 1500, showConfirmButton: false });
@@ -212,12 +479,10 @@ function inicializarSortables() {
         new Sortable(coluna, {
             group: 'empresas',
             animation: 150,
-            // Adiciona a classe no body ao começar a arrastar
             onStart: () => {
                 document.body.classList.add('is-dragging-mode');
             },
             onEnd: async (evt) => {
-                // Remove a classe ao soltar
                 document.body.classList.remove('is-dragging-mode');
 
                 const itemEl = evt.item;
@@ -226,21 +491,17 @@ function inicializarSortables() {
 
                 if (empresasData[empresaId]) {
                     empresasData[empresaId].status = novoStatus;
-                    
+
                     if (novoStatus === 'Assinada') {
-                        // Preenche a data de hoje apenas se estiver vazia (preserva a edição manual)
                         if (!empresasData[empresaId].dataAssinatura) {
                             empresasData[empresaId].dataAssinatura = new Date().toLocaleDateString('pt-BR');
                         }
-                        // Liga os toggles de assinatura automaticamente
                         empresasData[empresaId].assinaturaAjuste = true;
                         empresasData[empresaId].assinaturaTCN = true;
-                    } 
-                    // Removido: O código que apagava a data se saísse de 'Assinada'. 
-                    // Agora a data se mantém inalterada a menos que seja editada.
+                    }
 
                     await salvarDados();
-                    renderizarCards(); 
+                    renderizarCards();
                 }
             }
         });
@@ -264,17 +525,20 @@ document.getElementById('excelUpload').addEventListener('change', (e) => {
             const ata = row['Ata'] || '';
             const nomeComp = row['Razão Social'] || 'Empresa Sem Nome';
             const nomeAb = row['abrev'] || nomeComp.substring(0, 15);
-            
+
             const cnpj = row['CNPJ'] || '';
             const email = row['Email'] || '';
             const responsavel = row['Responsável'] || '';
+            const rep1 = row['Representante 1'] || row['Representante1'] || '';
+            const rep2 = row['Representante 2'] || row['Representante2'] || '';
 
             const id = 'emp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
 
             empresasData[id] = {
                 id, nomeAbreviado: nomeAb, nomeCompleto: nomeComp, ata, cnpj, email, responsavel,
                 dataAssinatura: '', status: 'Pendente',
-                assinaturaAjuste: false, assinaturaTCN: false // Adicionado estado inicial
+                assinaturaAjuste: false, assinaturaTCN: false,
+                representante1: rep1, representante2: rep2
             };
             empresasImportadas++;
         });
@@ -282,7 +546,7 @@ document.getElementById('excelUpload').addEventListener('change', (e) => {
         if (empresasImportadas > 0) {
             await salvarDados();
             renderizarCards();
-            if(typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 3000, icon: 'success', title: `${empresasImportadas} empresas importadas!` });
+            if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 3000, icon: 'success', title: `${empresasImportadas} empresas importadas!` });
         }
         e.target.value = '';
     };
@@ -301,71 +565,56 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     });
 }
 
-document.getElementById('btnNovaEmpresaModal').addEventListener('click', (e) => {
-    e.preventDefault();
-    document.getElementById('novaEmpresaAta').value = '';
-    document.getElementById('novaEmpresaNome').value = '';
-    document.getElementById('novaEmpresaRazao').value = '';
-    document.getElementById('novaEmpresaCnpj').value = '';
-    document.getElementById('novaEmpresaEmail').value = '';
-    const bs = window.bootstrap || bootstrap;
-    if (bs) new bs.Modal(document.getElementById('novaEmpresaModal')).show();
-});
+function configurarEventosModais() {
+    document.getElementById('btnNovaEmpresaModal').addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById('novaEmpresaAta').value = '';
+        document.getElementById('novaEmpresaNome').value = '';
+        document.getElementById('novaEmpresaRazao').value = '';
+        document.getElementById('novaEmpresaCnpj').value = '';
+        document.getElementById('novaEmpresaEmail').value = '';
+        document.getElementById('novaEmpresaRep1').value = '';
+        document.getElementById('novaEmpresaRep2').value = '';
+        const bs = window.bootstrap || bootstrap;
+        if (bs) new bs.Modal(document.getElementById('novaEmpresaModal')).show();
+    });
 
-document.getElementById('btnSalvarNovaEmpresa').addEventListener('click', async () => {
-    const ata = document.getElementById('novaEmpresaAta').value.trim();
-    const nomeAb = document.getElementById('novaEmpresaNome').value.trim();
-    const nomeComp = document.getElementById('novaEmpresaRazao').value.trim();
-    const cnpj = document.getElementById('novaEmpresaCnpj').value.trim();
-    const email = document.getElementById('novaEmpresaEmail').value.trim();
+    document.getElementById('btnSalvarNovaEmpresa').addEventListener('click', async () => {
+        const ata = document.getElementById('novaEmpresaAta').value.trim();
+        const nomeAb = document.getElementById('novaEmpresaNome').value.trim();
+        const nomeComp = document.getElementById('novaEmpresaRazao').value.trim();
+        const cnpj = document.getElementById('novaEmpresaCnpj').value.trim();
+        const email = document.getElementById('novaEmpresaEmail').value.trim();
+        const rep1 = document.getElementById('novaEmpresaRep1').value.trim();
+        const rep2 = document.getElementById('novaEmpresaRep2').value.trim();
 
-    if (!ata || !nomeAb) {
-        if (typeof Swal !== 'undefined') Swal.fire('Aviso', 'A Ata e o Nome Abreviado / Fantasia são obrigatórios.', 'warning');
-        return;
-    }
+        if (!ata || !nomeAb) {
+            if (typeof Swal !== 'undefined') Swal.fire('Aviso', 'A Ata e o Nome Abreviado / Fantasia são obrigatórios.', 'warning');
+            return;
+        }
 
-    const id = 'emp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-    
-    empresasData[id] = {
-        id, nomeAbreviado: nomeAb, nomeCompleto: nomeComp || nomeAb, ata, cnpj, email,
-        dataAssinatura: '', status: 'Pendente',
-        assinaturaAjuste: false, assinaturaTCN: false // Adicionado estado inicial
-    };
+        const id = 'emp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
 
-    await salvarDados();
-    renderizarCards();
-    
-    const bs = window.bootstrap || bootstrap;
-    if (bs) bs.Modal.getInstance(document.getElementById('novaEmpresaModal')).hide();
-});
+        empresasData[id] = {
+            id, nomeAbreviado: nomeAb, nomeCompleto: nomeComp || nomeAb, ata, cnpj, email,
+            dataAssinatura: '', status: 'Pendente',
+            assinaturaAjuste: false, assinaturaTCN: false,
+            representante1: rep1, representante2: rep2
+        };
 
-document.getElementById('btnSalvarEdicaoEmpresa').addEventListener('click', async () => {
-    if (!currentEmpresaId) return;
+        await salvarDados();
+        renderizarCards();
 
-    // Salva data
-    const inputDataVal = document.getElementById('modalEmpresaDataAssinatura').value;
-    let dataFormatada = "";
-    if (inputDataVal) {
-        const [ano, mes, dia] = inputDataVal.split('-');
-        dataFormatada = `${dia}/${mes}/${ano}`;
-    }
-    empresasData[currentEmpresaId].dataAssinatura = dataFormatada;
+        const bs = window.bootstrap || bootstrap;
+        if (bs) bs.Modal.getInstance(document.getElementById('novaEmpresaModal')).hide();
+    });
 
-    // Salva toggles
-    empresasData[currentEmpresaId].assinaturaAjuste = document.getElementById('toggleAssinaturaAjuste').checked;
-    empresasData[currentEmpresaId].assinaturaTCN = document.getElementById('toggleAssinaturaTCN').checked;
-
-    await salvarDados();
-    renderizarCards();
-
-    const bs = window.bootstrap || bootstrap;
-    if (bs) {
-        const modalInstance = bs.Modal.getInstance(document.getElementById('empresaModal'));
-        if (modalInstance) modalInstance.hide();
-    }
-
-    if(typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 2000, icon: 'success', title: 'Salvo com sucesso!'});
-});
+document.getElementById('btnGerarEmailIndividual').addEventListener('click', () => {
+        if (!currentEmpresaId) return;
+        const url = `tools/Emails/convocacao_individual.html?processId=${encodeURIComponent(processId)}&processNumber=${encodeURIComponent(processNumber)}&empresaId=${encodeURIComponent(currentEmpresaId)}`;
+        window.open(url, '_blank');
+    });
+}
 
 function fecharMenuLateral() {
     const bs = window.bootstrap || bootstrap;
@@ -376,27 +625,18 @@ function fecharMenuLateral() {
     }
 }
 
-
-
-
-
-
-
-
-// 1. Importar Excel
 document.getElementById('btnMenuImportar').addEventListener('click', (e) => {
     e.preventDefault();
     document.getElementById('excelUpload').click();
     fecharMenuLateral();
 });
 
-// 2. Gerar Lista
 document.getElementById('btnMenuGerarLista').addEventListener('click', () => {
     fecharMenuLateral();
-    
+
     const empresasArray = Object.values(empresasData);
     if (empresasArray.length === 0) {
-        if(typeof Swal !== 'undefined') {
+        if (typeof Swal !== 'undefined') {
             Swal.fire('Aviso', 'Não há empresas cadastradas para gerar a lista.', 'warning');
         } else {
             alert('Não há empresas cadastradas.');
@@ -426,19 +666,19 @@ document.getElementById('btnMenuGerarLista').addEventListener('click', () => {
             th, td { border: 1px solid #000; padding: 4px 10px; font-size: 13px; vertical-align: middle; }
             th { text-align: center; background-color: #f2f2f2; font-weight: bold; }
             .header-main { font-size: 16px; font-weight: normal; text-align: center; background-color: #fff; }
-            
+
             .col-ata { text-align: center; font-weight: bold; white-space: nowrap; }
             .col-empresa { text-align: left; white-space: nowrap; }
             .col-data { text-align: center; white-space: nowrap; }
             .col-status { text-align: left; color: #b02a37; font-weight: 600; white-space: nowrap; }
-            .col-blank { width: 80px; } 
-            
+            .col-blank { width: 80px; }
+
             .btn-imprimir {
                 margin-bottom: 20px; padding: 8px 15px; cursor: pointer;
                 background-color: #0d6efd; color: white; border: none; border-radius: 4px; font-weight: bold;
             }
             .btn-imprimir:hover { background-color: #0b5ed7; }
-            
+
             @media print {
                 body { margin: 0; padding: 0; }
                 .no-print { display: none !important; }
@@ -447,7 +687,7 @@ document.getElementById('btnMenuGerarLista').addEventListener('click', () => {
     </head>
     <body>
         <button class="btn-imprimir no-print" onclick="window.print()">🖨️ Imprimir Lista</button>
-        
+
         <table>
             <thead>
                 <tr>
@@ -464,25 +704,22 @@ document.getElementById('btnMenuGerarLista').addEventListener('click', () => {
             <tbody>
     `;
 
-empresasArray.forEach(empresa => {
+    empresasArray.forEach(empresa => {
         let textoPendencia = "";
         const status = empresa.status || 'Pendente';
         const assAjuste = !!empresa.assinaturaAjuste;
         const assTCN = !!empresa.assinaturaTCN;
 
-        // Regra para empresas que estão no board "Não irá assinar"
         if (status === 'NaoAssinara') {
             textoPendencia = "Não vai Assinar";
         } else if (assAjuste || assTCN) {
-            // Regra anterior para verificação de pendências normais de assinatura
             let pendencias = [];
             if (!assAjuste) pendencias.push("Falta assinar o Termo");
             if (!assTCN) pendencias.push("Falta assinar o TCN");
-            
+
             textoPendencia = pendencias.length > 0 ? pendencias.join(" / ") : "";
         }
 
-        // Regra da cor cinza claro para a data se tiver assinatura e faltar o Termo
         let estiloData = "";
         if (empresa.dataAssinatura && !assAjuste && status !== 'NaoAssinara') {
             estiloData = 'style="color: #adb5bd;"';
@@ -515,13 +752,12 @@ empresasArray.forEach(empresa => {
     }
 });
 
-// 3. Gerar Cota
 document.getElementById('btnMenuGerarCota').addEventListener('click', () => {
     fecharMenuLateral();
-    
+
     const empresasArray = Object.values(empresasData);
     if (empresasArray.length === 0) {
-        if(typeof Swal !== 'undefined') {
+        if (typeof Swal !== 'undefined') {
             Swal.fire('Aviso', 'Não há empresas cadastradas para gerar a cota.', 'warning');
         } else {
             alert('Não há empresas cadastradas.');
@@ -529,14 +765,12 @@ document.getElementById('btnMenuGerarCota').addEventListener('click', () => {
         return;
     }
 
-    // 🔥 Ordena as empresas por ordem do número da ata/contrato de forma numérica/alfanumérica
     empresasArray.sort((a, b) => {
         const ataA = a.ata ? String(a.ata) : '';
         const ataB = b.ata ? String(b.ata) : '';
         return ataA.localeCompare(ataB, undefined, { numeric: true, sensitivity: 'base' });
     });
 
-    // Processa e mapeia os dados das empresas ordenadas para o formato esperado pela cota
     const empresasParaCota = empresasArray.map(empresa => {
         const statusBoard = empresa.status || 'Pendente';
         const assAjuste = !!empresa.assinaturaAjuste;
@@ -548,9 +782,9 @@ document.getElementById('btnMenuGerarCota').addEventListener('click', () => {
         } else if (statusBoard === 'NaoAssinara') {
             situacaoMapeada = "Não Irá Assinar";
         } else if ((assAjuste && !assTCN) || (!assAjuste && assTCN) || (statusBoard === 'Convocada')) {
-             situacaoMapeada = "Não Assinou o Termo";
+            situacaoMapeada = "Não Assinou o Termo";
         } else {
-           situacaoMapeada = "Não Respondeu";
+            situacaoMapeada = "Não Respondeu";
         }
 
         return {
@@ -565,7 +799,6 @@ document.getElementById('btnMenuGerarCota').addEventListener('click', () => {
     window.open(urlCota, '_blank');
 });
 
-// 4. Copiar E-mails Pendentes (Exclui Assinada e Não irá assinar)
 document.getElementById('btnMenuCopiarEmails').addEventListener('click', () => {
     fecharMenuLateral();
 
@@ -579,14 +812,12 @@ document.getElementById('btnMenuCopiarEmails').addEventListener('click', () => {
         return;
     }
 
-    // 🔥 Ordena as empresas por ordem do número da ata/contrato
     empresasArray.sort((a, b) => {
         const ataA = a.ata ? String(a.ata) : '';
         const ataB = b.ata ? String(b.ata) : '';
         return ataA.localeCompare(ataB, undefined, { numeric: true, sensitivity: 'base' });
     });
 
-    // Filtra empresas que NÃO estão nos boards 'Assinada' nem 'NaoAssinara'
     const emailsPendentes = [];
     empresasArray.forEach(empresa => {
         const status = empresa.status || 'Pendente';

@@ -25,15 +25,21 @@ const PAGINAS_COM_BOTAO = [
 document.getElementById("grupoDoc")
 ?.classList.add("text-info-emphasis");
 
-
-function applyGlobalTheme(config) {
+const cachedDark = localStorage.getItem('ext_is_dark') === 'true';
+if (cachedDark) {
+    applyGlobalTheme({ isDark: true }, true); // true = sem transição na carga inicial
+}
+function applyGlobalTheme(config, isInitialLoad = false) {
     if (!config) return;
     const isDark = config.isDark || false;
+    
+    // Mantém o cache síncrono sempre atualizado para o próximo carregamento
+    localStorage.setItem('ext_is_dark', isDark);
+
     const theme = isDark ? THEMES.dark : THEMES.light;
     const path = window.location.pathname;
     const isKanban = path.includes('kanban.html');
 
-    // Retoma a lógica original: No modo claro, Kanban usa config.page ou az]ul escuro. Outras usam o padrão light.
     const pageBg = isDark ? theme.page : (isKanban ? (config.page || "#3a546e") : theme.page);
     const boardBg = isDark ? theme.board : (config.board || theme.board);
 
@@ -41,8 +47,12 @@ function applyGlobalTheme(config) {
     if (!styleTag) {
         styleTag = document.createElement('style');
         styleTag.id = 'global-theme-css';
-        document.head.appendChild(styleTag);
+        // No document_start, document.head pode não existir ainda; documentElement (<html>) sempre existe
+        (document.head || document.documentElement).appendChild(styleTag);
     }
+
+    // Só ativa transição suave quando o usuário clicar no botão de alternar, nunca ao abrir a página
+    const transitionRule = isInitialLoad ? 'transition: none !important;' : 'transition: background-color 0.2s ease, color 0.2s ease;';
 
     styleTag.innerHTML = `
         body, html { background-color: ${pageBg} !important; color: ${theme.text} !important; transition: all 0.2s ease; }
@@ -61,11 +71,11 @@ function applyGlobalTheme(config) {
         .board { background-color: ${boardBg} !important; border-radius: 12px !important; }
 
         ${isDark ? `
-             ::placeholder { color: white !important; opacity: 0.8 !important; }
-        ::-webkit-input-placeholder { color: white !important; }
-        ::-moz-placeholder { color: white !important; }
-        :-ms-input-placeholder { color: white !important; }
-        input::placeholder, textarea::placeholder { color: white !important; opacity: 0.7; }
+            ::placeholder { color: rgba(255, 255, 255, 0.35) !important; opacity: 1 !important; }
+            ::-webkit-input-placeholder { color: rgba(255, 255, 255, 0.35) !important; opacity: 1 !important; }
+            ::-moz-placeholder { color: rgba(255, 255, 255, 0.35) !important; opacity: 1 !important; }
+            :-ms-input-placeholder { color: rgba(255, 255, 255, 0.35) !important; opacity: 1 !important; }
+            input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, 0.35) !important; opacity: 1 !important; }
 
             .text-info-emphasis { color: #ddd !important; }
             .text-dark, .text-black, h1, h4, h5, h6, .modal-title, .h4 { color: #ffffff !important; }
@@ -177,8 +187,8 @@ div.form-upload, form.form-upload {
             border-color: #ffc000;
                 }
 
-.site-navbar{
-            background-color:#121212 !important;
+header nav.site-navbar{
+                background-color: #121212 !important;
 }
 
             .custom-select{
@@ -704,18 +714,15 @@ body #customContextMenu .dropdown-item:hover {
 .event-chip.cat-licenca_premio { background-color: #aa246e !important; color: #fff !important; }
 .event-chip.cat-outras_licencas { background-color: #b0fb00 !important; color: #000 !important; text-shadow: none !important; }
 .event-chip.cat-ferias { background-color: #b86032 !important; color: #fff !important; }
-        `;
+      `;
 
-   // Remove estilos anteriores para evitar acumulação
-        const oldStyle = document.getElementById('ext-dark-theme-global');
-        if (oldStyle) oldStyle.remove();
+    // No trecho do ext-dark-theme-global, também anexe em (document.head || document.documentElement)
+    const oldStyle = document.getElementById('ext-dark-theme-global');
+    if (oldStyle) oldStyle.remove();
 
-        if (isDark && 
-            window.location.href.startsWith('https://processodigital.praiagrande.sp.gov.br/')
-        ) {
-            const style = document.createElement('style');
+    if (isDark && window.location.href.startsWith('https://processodigital.praiagrande.sp.gov.br/')) {
+        const style = document.createElement('style');
         style.id = 'ext-dark-theme-global';
-
         style.innerHTML = `
 /* ===============================
    FORÇA REMOÇÃO DE FUNDO CLARO
@@ -740,6 +747,11 @@ body #customContextMenu .dropdown-item:hover {
 #tag-floating-menu a, .tag-floating-menu a {
     color: #bbbbbb !important;
 }
+
+
+
+
+
 
     /* ===============================
        9. ÍCONES
@@ -1052,7 +1064,7 @@ span:not([class*="tag"]):not([class*="tags"]):not([class*="badge"]) {
 
     input::placeholder,
     textarea::placeholder {
-        color: #aaaaaa !important;
+        color: #121212 !important;
     }
 
     /* ===============================
@@ -1333,12 +1345,12 @@ div .form-control[readonly] {
 }
 
 
-                ` : ''}
-            `;
 
-            document.head.appendChild(style);
-        }
+                ` : ''}
+           `;
+        (document.head || document.documentElement).appendChild(style);
     }
+}
 
     function createThemeControls() {
         const path = window.location.pathname;
@@ -1411,31 +1423,35 @@ div .form-control[readonly] {
 // --- theme.js (Ajuste Final) ---
 
 // Função unificada para aplicar o tema baseada no objeto de config
-    function refreshTheme() {
-        chrome.storage.local.get(['userSettings', 'customTheme'], (data) => {
-        // Tenta pegar de 'customTheme' ou 'userSettings'
-            const isDark = data.customTheme?.isDark || data.userSettings?.darkMode || false;
-            applyGlobalTheme({ isDark: isDark });
-        });
-    }
+function refreshTheme() {
+    chrome.storage.local.get(['userSettings', 'customTheme'], (data) => {
+        const isDark = data.customTheme?.isDark || data.userSettings?.darkMode || false;
+        // Só reaplica se o estado real divergir do cache ou para garantir os estilos completos
+        applyGlobalTheme({ isDark: isDark }, true);
+    });
+}
+// Executa imediatamente sem esperar DOMContentLoaded
+refreshTheme();
 
 // Escuta mensagens para trocar o tema em tempo real
-    chrome.runtime.onMessage.addListener((request) => {
-        if (request.action === 'toggleTheme') {
-            applyGlobalTheme({ isDark: request.darkMode });
-        }
-    });
+chrome.runtime.onMessage.addListener((request) => {
+    if (request.action === 'toggleTheme') {
+        applyGlobalTheme({ isDark: request.darkMode }, false); // false = mantém transição suave no clique
+    }
+});
+
 
 // Inicialização corrigida
     function init() {
     refreshTheme(); // Carrega o estado atual ao abrir a página
     //createThemeControls();
     
-    chrome.storage.onChanged.addListener((changes) => {
-        if (changes.customTheme || changes.userSettings) {
-            refreshTheme();
-        }
-    });
+  
+chrome.storage.onChanged.addListener((changes) => {
+    if (changes.customTheme || changes.userSettings) {
+        refreshTheme();
+    }
+});
 }
 
 if (document.readyState === 'loading') {

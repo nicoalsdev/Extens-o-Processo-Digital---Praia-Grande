@@ -174,11 +174,36 @@
     </div>
     <div class="modal-body text-dark">
         <div class="row">
-            <div class="col-3 mb-2">Nº. da Ata ou Contrato: <span id="modalEmpresaAta" class='fw-bold'></span></div>
-            <div class="col-3 mb-2">Nome Abreviado: <span id="modalEmpresaNome" class='fw-bold'></span></div>
+            <div class="col-6 mb-2">Nº. da Ata: <span id="modalEmpresaAta" class='fw-bold'></span></div>
+            <div class="col-6 mb-2">Nome Abreviado: <span id="modalEmpresaNome" class='fw-bold'></span></div>
             <div class="col-12 mb-2 d-none">CNPJ: <span id="modalEmpresaCnpj" class='fw-bold'></span></div>
 
             <hr class="my-2">
+
+            <!-- BADGE TIPO ASSINATURA + BOTÕES ASSINADOR -->
+            <div class="col-12 mb-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap" id="assinadorInfoContainer">
+                    <span class="badge" id="badgeTipoAssinatura" style="font-size: 0.8rem;"></span>
+                    <div id="btnsAssinadorLinks" class="d-none ms-auto">
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="btnAbrirTermoPrincipal" title="Abrir Termo Principal no Assinador">
+                            <i class="fa fa-file-signature"></i> Termo Principal
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAbrirAnexoTCN" title="Abrir Anexo TCN no Assinador">
+                            <i class="fa fa-file-contract"></i> Anexo TCN
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPRESENTANTES -->
+            <div class="col-12 mb-2 d-none">
+                <label class="form-label fw-bold mb-1"><i class="fa fa-user-tie"></i> Representante 1:</label>
+                <input type="text" id="modalEmpresaRep1" class="form-control form-control-sm" placeholder="Nome do representante 1">
+            </div>
+            <div class="col-12 mb-2 d-none">
+                <label class="form-label fw-bold mb-1"><i class="fa fa-user-tie"></i> Representante 2:</label>
+                <input type="text" id="modalEmpresaRep2" class="form-control form-control-sm" placeholder="Nome do representante 2">
+            </div>
 
             <!-- CAMPO DE COMENTÁRIO (Substituiu a exibição da Razão Social) -->
             <div class="col-12 mb-2">
@@ -189,13 +214,13 @@
             <!-- TOGGLES DE ASSINATURA -->
             <div class="col-12 mb-2">
                 <div class="row">
-                    <div class="col-6"> 
+                    <div class="col-6">
                        <div class="form-check form-switch mt-2">
                           <input class="form-check-input custom-switch" type="checkbox" id="toggleAssinaturaAjuste">
                           <label class="form-check-label fw-bold" for="toggleAssinaturaAjuste">Assinatura do Ajuste</label>
                       </div>
                   </div>
-                  <div class="col-6"> 
+                  <div class="col-6">
                    <div class="form-check form-switch mt-2">
                       <input class="form-check-input custom-switch" type="checkbox" id="toggleAssinaturaTCN">
                       <label class="form-check-label fw-bold" for="toggleAssinaturaTCN">Assinatura do TCN</label>
@@ -215,10 +240,13 @@
 </div>
 <div class="modal-footer d-flex justify-content-between align-items-center">
     <button id="btnRemoverEmpresa" class="btn btn-danger">Remover</button>
-    <div>
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+  
+        <button type="button" class="btn btn-secondary d-none" data-bs-dismiss="modal">Fechar</button>
+        <button id="btnGerarEmailIndividual" class="btn btn-outline-info" title="Gerar e-mail individual de convocação">
+            <i class="fa fa-envelope"></i> E-mail Individual
+        </button>
         <button id="btnSalvarEdicaoEmpresa" class="btn btn-primary">Salvar</button>
-    </div>
+  
 </div>
 </div>
 </div>
@@ -238,6 +266,9 @@
         <div class="mb-2"><label class="form-label fw-bold">Razão Social (Opcional)</label><input type="text" id="novaEmpresaRazao" class="form-control form-control-sm"></div>
         <div class="mb-2"><label class="form-label fw-bold">CNPJ (Opcional)</label><input type="text" id="novaEmpresaCnpj" class="form-control form-control-sm"></div>
         <div class="mb-2"><label class="form-label fw-bold">E-mail (Opcional)</label><input type="text" id="novaEmpresaEmail" class="form-control form-control-sm"></div>
+        <hr class="my-2">
+        <div class="mb-2"><label class="form-label fw-bold"><i class="fa fa-user-tie"></i> Representante 1 (Opcional)</label><input type="text" id="novaEmpresaRep1" class="form-control form-control-sm"></div>
+        <div class="mb-2"><label class="form-label fw-bold"><i class="fa fa-user-tie"></i> Representante 2 (Opcional)</label><input type="text" id="novaEmpresaRep2" class="form-control form-control-sm"></div>
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -248,10 +279,13 @@
 </div>
 
 <script src="theme.js"></script>
+<script src="convocacao-bridge.js"></script>
+<script src="secretarias.js"></script>
 <script src="js/Sortable.min.js"></script>
-<script src="js/bootstrap.min.js"></script> 
+<script src="js/bootstrap.min.js"></script>
 <script src="js/sweetalert2.min.js"></script>
-<script src="js/xlsx.full.min.js"></script> 
+<script src="js/xlsx.full.min.js"></script>
 <script src="kanban_processo.js"></script>
+
 </body>
 </html>

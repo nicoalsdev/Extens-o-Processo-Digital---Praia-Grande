@@ -39,15 +39,17 @@ const AutomationEngine = {
     return `${yyyy}-${mm}-${dd}`;
   },
 
-  getDaysDiffFromToday(dateStr) {
+getDaysDiffFromToday(dateStr) {
     if (!dateStr) return null;
-    const parts = dateStr.split("-").map(Number);
-    if (parts.length !== 3) return null;
+    const cleanDate = String(dateStr).trim().slice(0, 10);
+    const parts = cleanDate.split("-").map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+
     const target = new Date(parts[0], parts[1] - 1, parts[2]);
     target.setHours(0, 0, 0, 0);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    return Math.floor((target - today) / (1000 * 60 * 60 * 24));
+    return Math.round((target - today) / (1000 * 60 * 60 * 24));
   },
 
   getDaysStagnant(enteredBoardAt) {

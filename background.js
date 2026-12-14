@@ -265,15 +265,17 @@ case "capturarDadosCompletos": {
             });
         } else {
             // Caso contrário, busca na página de perfil (em background)
-            fetch("https://loginunicointerno.praiagrande.sp.gov.br/DadosPessoais/EditarDados")
+           fetch("https://loginunicointerno.praiagrande.sp.gov.br/DadosPessoais/EditarDados")
             .then(response => response.text())
             .then(html => {
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(html, 'text/html');
+                // Extrai o atributo value dos inputs #Nome e #cpf sem depender do DOMParser
+                const nomeMatch = html.match(/id=["']Nome["'][^>]*value=["']([^"']*)["']/i) 
+                               || html.match(/value=["']([^"']*)["'][^>]*id=["']Nome["']/i);
+                const cpfMatch  = html.match(/id=["']cpf["'][^>]*value=["']([^"']*)["']/i) 
+                               || html.match(/value=["']([^"']*)["'][^>]*id=["']cpf["']/i);
 
-                    // Busca os valores nos IDs específicos que você forneceu
-                const nomeExtraido = doc.querySelector('#Nome')?.value || "Não encontrado";
-                const cpfExtraido = doc.querySelector('#cpf')?.value || "Não encontrado";
+                const nomeExtraido = nomeMatch ? nomeMatch[1].trim() : "Não encontrado";
+                const cpfExtraido  = cpfMatch  ? cpfMatch[1].trim()  : "Não encontrado";
 
                 const novosDados = {
                     destino: destinoRaw,

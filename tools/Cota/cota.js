@@ -343,6 +343,7 @@ function formatarData(data) {
                     const termosEmpresasInputs = termoAtaContainer.querySelectorAll('.termo-empresa-input');
                     const termosSituacaoSelects = termoAtaContainer.querySelectorAll('.termo-situacao-select');
 
+
                     let termosAta = [];
     let termoseEmpresa = []; // 🔥 Recriada para evitar o ReferenceError
     let termosAtaAssinaram = [];
@@ -388,350 +389,214 @@ function formatarData(data) {
                     const dataExtensoParaDoc = formatarDataExtenso(dataAtual); // ex: 23 de Abril de 2025
 
                     let processoInfo = '';
+                 const baseStyle = 'margin: 0; font-size: 9.5pt; font-family: "Bookman Old Style", serif; line-height: 1.0;';
+                    const pJustifyIndent = `${baseStyle} text-align: justify; text-indent: 35.45pt;`;
+
                     if (tipoProcesso === 'fisico') {
                         processoInfo = `
-                        <p style='margin-top:12.0pt;margin-right:-14.3pt;margin-bottom:8.0pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:justify;text-indent:70.9pt;line-height:200%;'><span style='font-size:10pt;line-height:200%;font-family:"Bookman Old Style",serif;'>Papel para informa&ccedil;&atilde;o, rubricado como folha n&ordm; <u>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; # <strong><span class="editable" contenteditable="true">${folha_cota}</span></strong> #&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;</u></span></p>
-                        <p style='margin-top:0cm;margin-right:-14.3pt;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:justify;line-height:normal;'><span style='font-size:10pt;font-family:"Bookman Old Style",serif;'>do Processo n&ordm;. <u class=""><strong>&nbsp; &nbsp; ${processoNumero} &nbsp; &nbsp;</strong></u> de <u class=""><strong>&nbsp; &nbsp;${processoAno}</strong></u>, &nbsp;<u class=""><strong>&nbsp; ${dataFormatadaParaDoc}&nbsp;</strong></u> (a) <u>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;</u></span></p>
-                        <p style='margin-top:0cm;margin-right:-14.3pt;margin-bottom:.0001pt;margin-left:9.0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:center;text-indent:28.45pt;'><span style='font-size:11px;font-family:"Bookman Old Style",serif;'>Nicolas Leite Araujo</span></p>
-                        <p style='margin-top:0cm;margin-right:-14.3pt;margin-bottom:.0001pt;margin-left:9.0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:center;text-indent:28.45pt;'><span style='font-size:11px;font-family:"Bookman Old Style",serif;'>Agente Administrativo</span></p>
-                        <p style='margin-top:0cm;margin-right:-14.3pt;margin-bottom:6.0pt;margin-left:9.0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:center;text-indent:28.45pt;'><span style='font-size:11px;font-family:"Bookman Old Style",serif;'>RF: 51.735</span></p>
+                        <p style='${baseStyle} margin-top: 12pt; margin-bottom: 8pt; text-align: justify; text-indent: 70.9pt;'>Papel para informa&ccedil;&atilde;o, rubricado como folha n&ordm; <u>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; # <strong><span class="editable" contenteditable="true">${folha_cota}</span></strong> #&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;&nbsp;</u></p>
+                        <p style='${baseStyle} text-align: justify;'>do Processo n&ordm;. <u><strong>&nbsp; &nbsp; ${processoNumero} &nbsp; &nbsp;</strong></u> de <u><strong>&nbsp; &nbsp;${processoAno}</strong></u>, &nbsp;<u><strong>&nbsp; ${dataFormatadaParaDoc}&nbsp;</strong></u> (a) <u>&nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;</u></p>
+                        <p style='${baseStyle} margin-left: 9.0cm; text-align: center; text-indent: 28.45pt;'>Nicolas Leite Araujo</p>
+                        <p style='${baseStyle} margin-left: 9.0cm; text-align: center; text-indent: 28.45pt;'>Agente Administrativo</p>
+                        <p style='${baseStyle} margin-left: 9.0cm; margin-bottom: 6.0pt; text-align: center; text-indent: 28.45pt;'>RF: 51.735</p>
                         `;
-                    } else {
-                    processoInfo = ``; // Nenhuma informação específica para processo digital
-                }
-
-                let termosAtaHTML1 = `
-                <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:justify;text-indent:7.1pt;'><strong><span style='font-size:10pt;font-family:"Bookman Old Style",serif;'><br><br>&Agrave;</span></strong></p>
-                <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:justify;text-indent:7.1pt;'><strong><span  style='font-size:10pt;font-family:"Bookman Old Style",serif;'>${lugares[0] ? lugares[0].trim() : ''}</span></strong></p>
-                    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:6.0pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:justify;text-indent:7.1pt;'><strong><span style='font-size:10pt;font-family:"Bookman Old Style",serif;'>` + sexot(sexo,lugares[2]) + `</span></strong></p>
-                `;
-                let termosAtaHTML2 = `
-                <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:justify;text-indent:35.45pt;'>
-                    <span style='font-size:10pt;font-family:"Bookman Old Style",serif;'>Para ci&ecirc;ncia e demais provid&ecirc;ncias de Vossa Senhoria.</span>
-                </p>
-                <p style='margin-top:0cm;margin-right:11.35pt;margin-bottom:48.0pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:justify;text-indent:35.4pt;'><span style='font-size:10pt;font-family:"Bookman Old Style",serif;'>Em <span>${dataExtensoParaDoc}</span>.</span></p>
-
-                <p><br></p>
-                <p><br></p>
-                <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:center;'><strong><span style='font-size:10pt;font-family:"Bookman Old Style",serif;'>Laize Cegarra Elias Magalh&atilde;es</span></strong></p>
-                <p style='margin-top:0cm;margin-right:0cm;margin-bottom:12.0pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:center;'><strong><span style='font-size:10pt;font-family:"Bookman Old Style",serif;'>Diretora da Divis&atilde;o de Expediente Administrativo</span></strong></p>
-                <p style='margin-top:0cm;margin-right:0cm;margin-bottom:12.0pt;margin-left:0cm;font-size:11.0pt;font-family:"Calibri",sans-serif;text-align:center;'><strong><span style='font-size:10pt;font-family:"Bookman Old Style",serif;'>&nbsp;</span></strong></p>
-                <p><br></p>
-                `;
-
-                let textocota = `<p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>Segue em anexo, sob fls. <span class="editable" contenteditable="true">XXXX</span>`;
-
-                    // Condições para cada item selecionado
-                if (itensSelecionados.includes("Email de Convocação")) {
-                    textocota += `, e-mail referente à convocação para assinatura`;
-                    if (termosAta.length > 1) {
-                        textocota += ` dos Termos`;
-                    } else {
-                        textocota += ` do Termo`;
                     }
-                    textocota += `, bem como, sob fls. <span class="editable" contenteditable="true">XXX</span>`;
-                }
 
+                    let termosAtaHTML1 = `
+                    <p style='${baseStyle} text-align: justify; text-indent: 7.1pt;'><strong><br><br>&Agrave;</strong></p>
+                    <p style='${baseStyle} text-align: justify; text-indent: 7.1pt;'><strong>${lugares[0] ? lugares[0].trim() : ''}</strong></p>
+                    <p style='${baseStyle} margin-bottom: 6.0pt; text-align: justify; text-indent: 7.1pt;'><strong>${sexot(sexo, lugares[2])}</strong></p>
+                    `;
 
+                    let termosAtaHTML2 = `
+                    <p style='${pJustifyIndent}'>Para ci&ecirc;ncia e demais provid&ecirc;ncias de Vossa Senhoria.</p>
+                    <p style='${pJustifyIndent} margin-bottom: 48.0pt;'>Em <span>${dataExtensoParaDoc}</span>.</p>
+                    <p style='${baseStyle}'><br></p>
+                    <p style='${baseStyle}'><br></p>
+                    <p style='${baseStyle} text-align: center;'><strong>Laize Cegarra Elias Magalh&atilde;es</strong></p>
+                    <p style='${baseStyle} margin-bottom: 12.0pt; text-align: center;'><strong>Diretora da Divis&atilde;o de Expediente Administrativo</strong></p>
+                    <p style='${baseStyle} margin-bottom: 12.0pt; text-align: center;'><strong>&nbsp;</strong></p>
+                    <p style='${baseStyle}'><br></p>
+                    `;
 
+                    let textocota = `<p style='${pJustifyIndent}'>Segue em anexo, sob fls. <span class="editable" contenteditable="true">XXXX</span>`;
 
-                // Montagem do bloco principal (apenas para quem assinou)
-                if (termosAtaAssinaram.length > 1) {
-                    textocota += `, os Termos de ${tipotermo} nº.s `;
-                } else {
-                    textocota += ` o Termo de ${tipotermo} nº. `;
-                }
+                    if (itensSelecionados.includes("Email de Convocação")) {
+                        textocota += `, e-mail referente à convocação para assinatura`;
+                        textocota += (termosAta.length > 1) ? ` dos Termos` : ` do Termo`;
+                        textocota += `, bem como, sob fls. <span class="editable" contenteditable="true">XXX</span>`;
+                    }
 
-                textocota += `${formatArrayForDisplay(termosAtaAssinaram)}/${anoTermoAta}, `;
-
-                if (tipotermo == "CONTRATO"){
                     if (termosAtaAssinaram.length > 1) {
-                    textocota += `<strong>“CONTRATOS DE <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `;
-                }else{
-                     textocota += `<strong>“CONTRATO DE <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `;
-                }
-                } else {
-                    if (termosAtaAssinaram.length > 1) {
-                    textocota += `<strong>“TERMOS DE ${tipotermo} PARA <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `;
-                } else {
-                    textocota += `<strong>“TERMO DE ${tipotermo} PARA <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `;
-                }
-                    
-                }
-
-                if (termoseEmpresaAssinaram.length > 1) {
-                    textocota += `AS EMPRESAS `;
-                } else {
-                    textocota += `A EMPRESA `;
-                }
-
-                textocota += `${formatArrayForDisplay(termoseEmpresaAssinaram)}.<strong>”</strong>`;
-             
-                textocota += "</strong>";
-
-                if (termosAta.length > 1) {
-                    textocota +=`, que foram devidamente registrados em livro competente`;
-                } else {
-                    textocota +=`, que foi devidamente registrado em livro competente`;
-                }
-
-                textocota +=` e sob fls. <span class="editable" contenteditable="true">XXX/XXX</span>, `;
-
-
-                var x = itensSelecionados.length;
-
-                if (itensSelecionados.includes("Erro de Lançamento SIAM")) {
-                    x--;
-                }
-
-                if (itensSelecionados.includes("Relatório AUDESP")) {
-                    x--;
-                }
-
-                if (itensSelecionados.includes("Email de Convocação")) {
-                    x--;
-                }
-
-                var i = 0;
-
-                if (itensSelecionados.includes("Relatórios")) {
-                    i++;
-                    if (termosAta.length > 1) {
-                        textocota += `Relatórios de Inclusão no sistema SIAM`;
+                        textocota += `, os Termos de ${tipotermo} nº.s `;
                     } else {
-                        textocota += `Relatório de Inclusão no sistema SIAM`;
+                        textocota += ` o Termo de ${tipotermo} nº. `;
                     }
 
-                    if(i==x){
-                        textocota += ` e `;
-                    }else if(i<x){
-                        textocota += `, `;  
-                    }
-                }
+                    textocota += `${formatArrayForDisplay(termosAtaAssinaram)}/${anoTermoAta}, `;
 
-                if (itensSelecionados.includes("Comunicação de Fornecimento")) {
-                    i++;
-                    textocota += `Comunicações de Fornecimento/Serviços`;
-                    if(i==x){
-                        textocota += ` e `;
-                    }else if(i<x){
-                        textocota += `, `;  
-                    }
-                }
-
-                var ncomprovantes = 0;
-                if (itensSelecionados.includes("DOM")) {ncomprovantes++;}
-                if (itensSelecionados.includes("DOU")) {ncomprovantes++;}
-                if (itensSelecionados.includes("DOE")) {ncomprovantes++;}
-
-                if(ncomprovantes>0){
-                    i++;
-                    if(ncomprovantes>1){
-                        textocota += `comprovantes de Publicações `;
-                    }else if(ncomprovantes == 1){
-                        textocota += `comprovante de Publicação `;
-                    }
-                    textocota += `do Extrato Contratual `;
-
-                    var ncomp=0;
-                    if (itensSelecionados.includes("DOM")) {
-                        ncomp++;
-                        textocota += `no Diário Oficial do Município`;
+                    if (tipotermo == "CONTRATO") {
+                        textocota += (termosAtaAssinaram.length > 1)
+                            ? `<strong>“CONTRATOS DE <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `
+                            : `<strong>“CONTRATO DE <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `;
+                    } else {
+                        textocota += (termosAtaAssinaram.length > 1)
+                            ? `<strong>“TERMOS DE ${tipotermo} PARA <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `
+                            : `<strong>“TERMO DE ${tipotermo} PARA <span class="editable" contenteditable="true">XXX</span>, QUE ENTRE SI CELEBRAM A PREFEITURA DA ESTÂNCIA BALNEÁRIA DE PRAIA GRANDE E `;
                     }
 
-                    if (itensSelecionados.includes("DOU")) {
-                        ncomp++;
+                    textocota += (termoseEmpresaAssinaram.length > 1) ? `AS EMPRESAS ` : `A EMPRESA `;
+                    textocota += `${formatArrayForDisplay(termoseEmpresaAssinaram)}.<strong>”</strong></strong>`;
 
-                        if (ncomp === ncomprovantes) {
-                            textocota += ` e `;
-                        } else if (ncomp < ncomprovantes) {
-                            textocota += `, `;
+                    textocota += (termosAta.length > 1)
+                        ? `, que foram devidamente registrados em livro competente`
+                        : `, que foi devidamente registrado em livro competente`;
+
+                    textocota += ` e sob fls. <span class="editable" contenteditable="true">XXX/XXX</span>, `;
+
+                    var x = itensSelecionados.length;
+                    if (itensSelecionados.includes("Erro de Lançamento SIAM")) x--;
+                    if (itensSelecionados.includes("Relatório AUDESP")) x--;
+                    if (itensSelecionados.includes("Email de Convocação")) x--;
+
+                    var i = 0;
+
+                    if (itensSelecionados.includes("Relatórios")) {
+                        i++;
+                        textocota += (termosAta.length > 1) ? `Relatórios de Inclusão no sistema SIAM` : `Relatório de Inclusão no sistema SIAM`;
+                        textocota += (i == x) ? ` e ` : (i < x ? `, ` : ``);
+                    }
+
+                    if (itensSelecionados.includes("Comunicação de Fornecimento")) {
+                        i++;
+                        textocota += `Comunicações de Fornecimento/Serviços`;
+                        textocota += (i == x) ? ` e ` : (i < x ? `, ` : ``);
+                    }
+
+                    var ncomprovantes = 0;
+                    if (itensSelecionados.includes("DOM")) ncomprovantes++;
+                    if (itensSelecionados.includes("DOU")) ncomprovantes++;
+                    if (itensSelecionados.includes("DOE")) ncomprovantes++;
+
+                    if (ncomprovantes > 0) {
+                        i++;
+                        textocota += (ncomprovantes > 1) ? `comprovantes de Publicações ` : `comprovante de Publicação `;
+                        textocota += `do Extrato Contratual `;
+
+                        var ncomp = 0;
+                        if (itensSelecionados.includes("DOM")) {
+                            ncomp++;
+                            textocota += `no Diário Oficial do Município`;
                         }
-
-                        textocota += `no Diário Oficial da União`;
-                    }
-
-                    if (itensSelecionados.includes("DOE")) {
-                        ncomp++;
-
-                        if (ncomp === ncomprovantes) {
-                            textocota += ` e `;
-                        } else if (ncomp < ncomprovantes) {
-                            textocota += `, `;
+                        if (itensSelecionados.includes("DOU")) {
+                            ncomp++;
+                            textocota += (ncomp === ncomprovantes) ? ` e ` : (ncomp < ncomprovantes ? `, ` : ``);
+                            textocota += `no Diário Oficial da União`;
                         }
-
-                        textocota += `no Diário Oficial do Estado`;
+                        if (itensSelecionados.includes("DOE")) {
+                            ncomp++;
+                            textocota += (ncomp === ncomprovantes) ? ` e ` : (ncomp < ncomprovantes ? `, ` : ``);
+                            textocota += `no Diário Oficial do Estado`;
+                        }
                     }
 
-
-                }
-
-
-                if (itensSelecionados.includes("ERRATA")) {
-                    i++;
-                    textocota += `Errata`;
-                    if(i==x){
-                        textocota += ` e `;
-                    }else if(i<x){
-                        textocota += `, `;  
+                    if (itensSelecionados.includes("ERRATA")) {
+                        i++;
+                        textocota += `Errata`;
+                        textocota += (i == x) ? ` e ` : (i < x ? `, ` : ``);
                     }
-                }
 
-                if (itensSelecionados.includes("PORTARIA")) {
-                    i++;
-                    textocota += `Portaria nº. XXX`;
-                    if(i==x){
-                        textocota += ` e `;
-                    }else if(i<x){
-                        textocota += `, `;  
+                    if (itensSelecionados.includes("PORTARIA")) {
+                        i++;
+                        textocota += `Portaria nº. XXX`;
+                        textocota += (i == x) ? ` e ` : (i < x ? `, ` : ``);
                     }
-                }
 
-                if (itensSelecionados.includes("Relatório AUDESP")) {
-                    textocota += `
-                        Relatório de Inclusão no AUDESP sob Código de ajuste nº. <span class="editable" contenteditable="true">202X00000XXXX</span>
-                    `;
-                }
+                    if (itensSelecionados.includes("Relatório AUDESP")) {
+                        textocota += `Relatório de Inclusão no AUDESP sob Código de ajuste nº. <span class="editable" contenteditable="true">202X00000XXXX</span>`;
+                    }
 
+                    textocota += `.</p>`;
 
-                textocota += `.</p>`
+                    if (itensSelecionados.includes("Erro de Lançamento SIAM")) {
+                        textocota += `<p style='${pJustifyIndent}'>Informo que não foi possível a inclusão do Termo de Ata nº. ${formatArrayForDisplay(termosAta)}/${anoTermoAta}, conforme mensagem do sistema sob fls. <span class="editable" contenteditable="true">XXX</span>. Sendo assim, solicito a regularização e restituição para que o ajuste seja disponibilizado no SIAM.</p>`;
+                    }
 
+                    if (itensSelecionados.includes("PNPC Não Enviado")) {
+                        textocota += `<p style='${pJustifyIndent}'>Informo que os ajustes não foram enviados ao Portal Nacional de Contas Públicas (PNPC) conforme mensagem de advertência no Sistema Integrado de Administração (SIAM), em fls. <span class="editable" contenteditable="true">XXX</span>.</p>`;
+                    }
 
-                if (itensSelecionados.includes("Erro de Lançamento SIAM")) {
-                    textocota += `
-                        <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>Informo que não foi possível a inclusão do Termo de Ata nº. ${formatArrayForDisplay(termosAta)}/${anoTermoAta}, conforme mensagem do sistema sob fls. <span class="editable" contenteditable="true">XXX</span>. Sendo assim, solicito a regularização e restituição para que o ajuste seja disponibilizado no SIAM.</p>
-                    `;
-                }
+                    if (itensSelecionados.includes("Solicitar Código AUDESP")) {
+                        textocota += `<p style='${pJustifyIndent}'>Solicito que seja informado o código da licitação no AUDESP para efetivação do cadastro do ajuste, atentando-se ao prazo estabelecido pelo Tribunal de Contas do Estado de São Paulo.</p>`;
+                    }
 
-                if (itensSelecionados.includes("PNPC Não Enviado")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Informo que os ajustes não foram enviados ao Portal Nacional de Contas Públicas (PNPC) conforme mensagem de advertência no Sistema Integrado de Administração (SIAM), em fls. <span class="editable" contenteditable="true">XXX</span>.
-                    </p>`;
-                }
+                    if (itensSelecionados.includes("Erro SIAM Ata")) {
+                        textocota += `<p style='${pJustifyIndent}'>Informo que não foi possível a inclusão do Termo de Ata nº. ${formatArrayForDisplay(termosAta)}/${anoTermoAta} no Sistema Integrado de Administração de Materiais (SIAM), devido advertência do sistema, conforme fls. <span class="editable" contenteditable="true">XXX</span>. Solicito regularização com posterior devolução para a devida inclusão.</p>`;
+                    }
 
-                if (itensSelecionados.includes("Solicitar Código AUDESP")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Solicito que seja informado o código da licitação no AUDESP para efetivação do cadastro do ajuste, atentando-se ao prazo estabelecido pelo Tribunal de Contas do Estado de São Paulo.
-                    </p>`;
-                }
+                    if (itensSelecionados.includes("Erro PNCP")) {
+                        textocota += `<p style='${pJustifyIndent}'>Comunico que não foi possível a inclusão dos dados dos Termos de Ata no Portal Nacional de Contratações Públicas (PNCP), conforme mensagens do sistema sob fls. <span class="editable" contenteditable="true">XXX/XXX</span>.</p>`;
+                    }
 
-                if (itensSelecionados.includes("Erro SIAM Ata")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Informo que não foi possível a inclusão do Termo de Ata nº. ${formatArrayForDisplay(termosAta)}/${anoTermoAta} no Sistema Integrado de Administração de Materiais (SIAM), devido advertência do sistema, conforme fls. <span class="editable" contenteditable="true">XXX</span>. Solicito regularização com posterior devolução para a devida inclusão.
-                    </p>`;
-                }
+                    if (itensSelecionados.includes("Empresa Não Assinou")) {
+                        textocota += `<p style='${pJustifyIndent}'>Adicionalmente informo que a empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não se manifestou sobre a assinatura do ajuste, mesmo após a prorrogação do prazo. Face ao exposto, segue para determinações do responsável quanto ao procedimento a ser adotado por esta Divisão.</p>`;
+                    }
 
-                if (itensSelecionados.includes("Erro PNCP")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Comunico que não foi possível a inclusão dos dados dos Termos de Ata no Portal Nacional de Contratações Públicas (PNCP), conforme mensagens do sistema sob fls. <span class="editable" contenteditable="true">XXX/XXX</span>.
-                    </p>`;
-                }
+                    if (itensSelecionados.includes("Empresa Não Devolveu")) {
+                        textocota += `<p style='${pJustifyIndent}'>Informo que a empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não restituiu o Termo devidamente assinado. Face ao exposto, segue para determinações do responsável quanto ao procedimento a ser adotado por esta Divisão.</p>`;
+                    }
 
-                if (itensSelecionados.includes("Empresa Não Assinou")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Adicionalmente informo que a empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não se manifestou sobre a assinatura do ajuste, mesmo após a prorrogação do prazo. Face ao exposto, segue para determinações do responsável quanto ao procedimento a ser adotado por esta Divisão.
-                    </p>`;
-                }
+                    if (itensSelecionados.includes("Empresas Não Assinaram")) {
+                        textocota += `<p style='${pJustifyIndent}'>Informo que a empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não efetuou a assinatura, conforme resposta via e-mail sob fls. <span class="editable" contenteditable="true">XXX</span>. A empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não se manifestou sobre a assinatura do ajuste, mesmo após a prorrogação do prazo. Face ao exposto, segue para determinações do responsável quanto ao procedimento a ser adotado por esta Divisão.</p>`;
+                    }
 
-                if (itensSelecionados.includes("Empresa Não Devolveu")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Informo que a empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não restituiu o Termo devidamente assinado. Face ao exposto, segue para determinações do responsável quanto ao procedimento a ser adotado por esta Divisão.
-                    </p>`;
-                }
+                    if (itensSelecionados.includes("MGC Sem Empenho")) {
+                        textocota += `<p style='${pJustifyIndent}'>Informo que o ajuste não foi incluído no MGC – módulo de gestão de contratos, devido à falta de empenho prévio. Portanto, solicito regularização e restituição, atentando-se ao prazo do PNCP.</p>`;
+                    }
 
-                if (itensSelecionados.includes("Empresas Não Assinaram")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Informo que a empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não efetuou a assinatura, conforme resposta via e-mail sob fls. <span class="editable" contenteditable="true">XXX</span>. A empresa <span class="editable" contenteditable="true">XXXXXXXXXXX</span> não se manifestou sobre a assinatura do ajuste, mesmo após a prorrogação do prazo. Face ao exposto, segue para determinações do responsável quanto ao procedimento a ser adotado por esta Divisão.
-                    </p>`;
-                }
+                    let textosSituacaoArray = [];
 
-                if (itensSelecionados.includes("MGC Sem Empenho")) {
-                    textocota += `
-    <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-    Informo que o ajuste não foi incluído no MGC – módulo de gestão de contratos, devido à falta de empenho prévio. Portanto, solicito regularização e restituição, atentando-se ao prazo do PNCP.
-                    </p>`;
-                }
+                    function formatarFraseSituacao(listaEmpresas, verboSingular, verboPlural, complementoTexto) {
+                        if (listaEmpresas.length === 0) return "";
+                        const plural = listaEmpresas.length > 1;
+                        const empresasStr = formatArrayForDisplay(listaEmpresas);
+                        const prefixo = (textosSituacaoArray.length > 0) 
+                            ? (plural ? 'As empresas' : 'A empresa') 
+                            : (plural ? 'Informo que as empresas' : 'Informo que a empresa');
+                        const verbo = plural ? verboPlural : verboSingular;
+                        return `${prefixo} ${empresasStr} ${verbo} ${complementoTexto}.`;
+                    }
 
-             // 🔥 Bloco Automatizado para Situações de Assinatura (Frases separadas por tipo)
+                    if (naoRestituiram.length > 0) {
+                        textosSituacaoArray.push(formatarFraseSituacao(naoRestituiram, 'não restituiu o Termo', 'não restituíram os Termos', 'devidamente assinados'));
+                    }
+                    if (naoRespondeu.length > 0) {
+                        textosSituacaoArray.push(formatarFraseSituacao(naoRespondeu, 'não se manifestou', 'não se manifestaram', 'sobre a assinatura do ajuste, mesmo após a prorrogação do prazo'));
+                    }
+                    if (naoAssinaramEmail.length > 0) {
+                        textosSituacaoArray.push(formatarFraseSituacao(naoAssinaramEmail, 'não efetuou a assinatura', 'não efetuaram a assinatura', 'conforme resposta via e-mail sob fls. <span class="editable" contenteditable="true">XXX</span>'));
+                    }
+                    if (naoIraAssinar.length > 0) {
+                        textosSituacaoArray.push(formatarFraseSituacao(naoIraAssinar, 'informou que não irá assinar', 'informaram que não irão assinar', 'conforme manifestação sob fls. <span class="editable" contenteditable="true">XXX</span>'));
+                    }
 
+                    if (textosSituacaoArray.length > 0) {
+                        textocota += `<p style='${pJustifyIndent}'>${textosSituacaoArray.join(' ')}.</p>`;
+                    }
 
-    // Separa as empresas com base na escolha do select
-let textosSituacaoArray = [];
+                    const cotaSeguinteHTML = cotaSeguinte ? `
+                    <p style='${baseStyle}'><strong>&Agrave;</strong></p>
+                    <p style='${baseStyle}'><strong>SESURB-15</strong></p>
+                    <p style='${baseStyle} margin-bottom: 6.0pt;'><strong>Sra. Secret&aacute;ria</strong></p>
+                    <p style='${baseStyle} margin-bottom: 6.0pt;'>&nbsp;</p>
+                    <p style='${pJustifyIndent}'>Para ci&ecirc;ncia e demais provid&ecirc;ncias de V. S&ordf;., os Termos de Prorroga&ccedil;&atilde;o Contratual, que foram registrados em livro competente.</p>
+                    <p style='${pJustifyIndent} margin-bottom: 48.0pt;'>Em 29 de janeiro de 2026.</p>
+                    <p style='${baseStyle}'><strong>AMAURI DA SILVA SANTOS</strong></p>
+                    <p style='${baseStyle}'><strong>Diretor do Departamento de Administra&ccedil;&atilde;o</strong></p>
+                    <p style='${baseStyle} margin-bottom: 12.0pt;'><strong>SEAD-511</strong></p>
+                    ` : '';
 
-    // Função auxiliar para tratar a concordância exata
-    function formatarFraseSituacao(listaEmpresas, verboSingular, verboPlural, complementoTexto) {
-        if (listaEmpresas.length === 0) return "";
-        const plural = listaEmpresas.length > 1;
-        const empresasStr = formatArrayForDisplay(listaEmpresas);
-        
-        // Define o prefixo dependendo se já existe outra frase antes no parágrafo
-        const prefixo = (textosSituacaoArray.length > 0) 
-            ? (plural ? 'As empresas' : 'A empresa') 
-            : (plural ? 'Informo que as empresas' : 'Informo que a empresa');
-        
-        const verbo = plural ? verboPlural : verboSingular;
-        return `${prefixo} ${empresasStr} ${verbo} ${complementoTexto}.`;
-    }
-
-    // 1. Não restituíram / restituiu
-    if (naoRestituiram.length > 0) {
-        textosSituacaoArray.push(
-            formatarFraseSituacao(naoRestituiram, 'não restituiu o Termo', 'não restituíram os Termos', 'devidamente assinados')
-        );
-    }
-
-    // 2. Não respondeu / se manifestou
-    if (naoRespondeu.length > 0) {
-        textosSituacaoArray.push(
-            formatarFraseSituacao(naoRespondeu, 'não se manifestou', 'não se manifestaram', 'sobre a assinatura do ajuste, mesmo após a prorrogação do prazo')
-        );
-    }
-
-    // 3. Não efetuou / efetuaram assinatura por e-mail
-    if (naoAssinaramEmail.length > 0) {
-        textosSituacaoArray.push(
-            formatarFraseSituacao(naoAssinaramEmail, 'não efetuou a assinatura', 'não efetuaram a assinatura', 'conforme resposta via e-mail sob fls. <span class="editable" contenteditable="true">XXX</span>')
-        );
-    }
-
-    // 4. Informou / informaram que não irá / irão assinar
-    if (naoIraAssinar.length > 0) {
-        textosSituacaoArray.push(
-            formatarFraseSituacao(naoIraAssinar, 'informou que não irá assinar', 'informaram que não irão assinar', 'conforme manifestação sob fls. <span class="editable" contenteditable="true">XXX</span>')
-        );
-    }
-
-    if (textosSituacaoArray.length > 0) {
-        textocota += `
-        <p style='margin-top:0cm;margin-right:0cm;margin-bottom:.0001pt;margin-left:0cm;font-size:11.0pt;font-family:"Bookman Old Style",sans-serif;text-align:justify;text-indent:35.45pt;'>
-        ${textosSituacaoArray.join(' ')}.
-        </p>`;
-    }
-              
-
-                const cotaSeguinteHTML = cotaSeguinte ? `
-                   <p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:.0001pt;font-size:11.0pt;margin:0cm;background:white;'><strong><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>&Agrave;</span></strong></p>
-<p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:.0001pt;font-size:11.0pt;margin:0cm;background:white; border-box;font-variant-ligatures: normal;font-variant-caps: normal;orphans: 2;text-align:start;widows: 2;-webkit-text-stroke-width: 0px;text-decoration-thickness: initial;text-decoration-style: initial;text-decoration-color: initial;word-spacing:0px;'><strong><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>SESURB-15</span></strong></p>
-<p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:6.0pt;font-size:11.0pt;background:white; border-box;font-variant-ligatures: normal;font-variant-caps: normal;orphans: 2;text-align:start;widows: 2;-webkit-text-stroke-width: 0px;text-decoration-thickness: initial;text-decoration-style: initial;text-decoration-color: initial;word-spacing:0px;'><strong><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>Sra. Secret&aacute;ria</span></strong></p>
-<p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:6.0pt;font-size:11.0pt;background:white;'><span style='font-size:15px;font-family:"Calibri",sans-serif;color:#212529;'>&nbsp;</span></p>
-<p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:.0001pt;font-size:11.0pt;margin:0cm;text-align:justify;text-indent:35.4pt;background:white; border-box;font-variant-ligatures: normal;font-variant-caps: normal;orphans: 2;widows: 2;-webkit-text-stroke-width: 0px;text-decoration-thickness: initial;text-decoration-style: initial;text-decoration-color: initial;word-spacing:0px;'><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>Para ci&ecirc;ncia e demais provid&ecirc;ncias de V. S&ordf;., os&nbsp;</span><span style='font-size:13px;font-family:"Bookman Old Style",serif;color:#212529;'>Termos de Prorroga&ccedil;&atilde;o Contratual</span><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>, que foram registrados em livro competente.</span></p>
-<p style='margin-right:11.35pt;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:48.0pt;font-size:11.0pt;text-align:justify;text-indent:35.4pt;background:white;'><span style='font-size:13px;font-family:"Bookman Old Style",serif;color:#212529;'>Em&nbsp;</span><span style='font-size:15px;font-family:"Calibri",sans-serif;color:#212529;'>29</span><span style='font-size:13px;font-family:"Bookman Old Style",serif;color:#212529;'>&nbsp;de&nbsp;</span><span style='font-size:15px;font-family:"Calibri",sans-serif;color:#212529;'>janeiro</span><span style='font-size:13px;font-family:"Bookman Old Style",serif;color:#212529;'>&nbsp;de&nbsp;</span><span style='font-size:15px;font-family:"Calibri",sans-serif;color:#212529;'>2026</span><span style='font-size:13px;font-family:"Bookman Old Style",serif;color:#212529;'>.</span></p>
-<p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:.0001pt;font-size:11.0pt;margin:0cm;background:white; border-box;font-variant-ligatures: normal;font-variant-caps: normal;orphans: 2;text-align:start;widows: 2;-webkit-text-stroke-width: 0px;text-decoration-thickness: initial;text-decoration-style: initial;text-decoration-color: initial;word-spacing:0px;'><strong><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>AMAURI DA SILVA SANTOS</span></strong></p>
-<p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:.0001pt;font-size:11.0pt;margin:0cm;background:white; border-box;font-variant-ligatures: normal;font-variant-caps: normal;orphans: 2;text-align:start;widows: 2;-webkit-text-stroke-width: 0px;text-decoration-thickness: initial;text-decoration-style: initial;text-decoration-color: initial;word-spacing:0px;'><strong><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>Diretor do Departamento de Administra&ccedil;&atilde;o</span></strong></p>
-                    <p style='margin-right:0cm;margin-left:0cm;font-size:16px;font-family:"Calibri",sans-serif;margin-top:0cm;margin-bottom:12.0pt;font-size:11.0pt;background:white; border-box;font-variant-ligatures: normal;font-variant-caps: normal;orphans: 2;text-align:start;widows: 2;-webkit-text-stroke-width: 0px;text-decoration-thickness: initial;text-decoration-style: initial;text-decoration-color: initial;word-spacing:0px;'><strong><span style='font-size:13px;font-family:"Tahoma",sans-serif;color:#212529;'>SEAD-511</span></strong></p> ` : '';
-
-                    // Conteúdo principal do documento  - ${termosAtaHTML1}
-                    const documentoHTML = `
-                    ${processoInfo}  ${textocota} ${termosAtaHTML2}${cotaSeguinteHTML} 
-                    `;
-
+                    const documentoHTML = `${processoInfo}${textocota}${termosAtaHTML2}${cotaSeguinteHTML}`;
                     documentoPreview.innerHTML = documentoHTML;
                     Swal.fire({
                         icon: 'success',

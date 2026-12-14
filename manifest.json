@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Gerenciador Processo Digital",
-  "version": "3.0.2",
-  "description": "Adicionar/Remover tags coloridas em processos e gerenciar via Kanban.",
+  "version": "3.1.0",
+  "description": "Gerenciador de Processos e Compilado de Ferramentas voltadas a Formalização e Organização de Termos para o Expediente - Processo Digital. Praia Grande/SP.",
   "omnibox": { "keyword": "assinador" },
   "permissions": [
     "storage",

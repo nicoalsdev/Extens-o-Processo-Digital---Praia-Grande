@@ -13,35 +13,44 @@ window.onload = async function () {
     const dataFimManualCheck = document.getElementById("data_fim_manual_check");
     const dataFimManualInput = document.getElementById("data_fim_manual");
 
-    const dadosGerais = carregarDadosGerais();
     const listaFeriados = await getFeriadosDoStorage();
-    
-    if (document.getElementById("tipo_termo")) {
-        document.getElementById("tipo_termo").value = ""; 
-    }
-    if (document.getElementById("modalidade_licitacao_1")) {
-        document.getElementById("modalidade_licitacao_1").value = "";
-    }
 
-    if (dadosGerais) {
-        document.getElementById("objeto_termo_1").value = dadosGerais.objeto_termo || "";
-        document.getElementById("modalidade_licitacao_2").value = dadosGerais.modalidade_licitacao || "";
-        document.getElementById("numero_processo_1").value = dadosGerais.numero_processo || "";
+    // Inicia com o cálculo padrão de 5 dias úteis
+    executarCalculoDataPadrao(dataInicioInput, dataFimAutomaticaInput, listaFeriados);
 
-        if (dadosGerais.data_inicio && (dadosGerais.data_fim || dadosGerais.data_fim_automatica)) {
-            const hoje = new Date();
-            const ano = hoje.getFullYear();
-            const mes = String(hoje.getMonth() + 1).padStart(2, '0'); 
-            const dia = String(hoje.getDate()).padStart(2, '0');
+    // =========================================================================
+    // 1. TENTA CARREGAR DO BUSCADOR / KANBAN (chrome.storage.local + URL)
+    // =========================================================================
+    const carregouDoBuscador = await carregarDadosDoBuscador(dataInicioInput, dataFimAutomaticaInput);
 
-            const dataFormatada = `${ano}-${mes}-${dia}`;
-            dataInicioInput.value = dataFormatada;
-            dataFimAutomaticaInput.value = dadosGerais.data_fim || dadosGerais.data_fim_automatica;
-        } else {
-            executarCalculoDataPadrao(dataInicioInput, dataFimAutomaticaInput, listaFeriados);
+    // =========================================================================
+    // 2. FALLBACK: SE NÃO VEIO DO BUSCADOR, USA O FLUXO LEGADO (emails.js)
+    // =========================================================================
+    if (!carregouDoBuscador) {
+        const dadosGerais = carregarDadosGerais();
+
+        if (document.getElementById("tipo_termo")) {
+            document.getElementById("tipo_termo").value = "";
         }
-    } else {
-        executarCalculoDataPadrao(dataInicioInput, dataFimAutomaticaInput, listaFeriados);
+        if (document.getElementById("modalidade_licitacao_1")) {
+            document.getElementById("modalidade_licitacao_1").value = "";
+        }
+
+        if (dadosGerais) {
+            document.getElementById("objeto_termo_1").value = dadosGerais.objeto_termo || "";
+            document.getElementById("modalidade_licitacao_2").value = dadosGerais.modalidade_licitacao || "";
+            document.getElementById("numero_processo_1").value = dadosGerais.numero_processo || "";
+
+            if (dadosGerais.data_inicio && (dadosGerais.data_fim || dadosGerais.data_fim_automatica)) {
+                const hoje = new Date();
+                const ano = hoje.getFullYear();
+                const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+                const dia = String(hoje.getDate()).padStart(2, '0');
+
+                dataInicioInput.value = `${ano}-${mes}-${dia}`;
+                dataFimAutomaticaInput.value = dadosGerais.data_fim || dadosGerais.data_fim_automatica;
+            }
+        }
     }
 
     dataFimManualCheck.addEventListener("change", function () {
@@ -54,6 +63,181 @@ window.onload = async function () {
         }
     });
 };
+function buscarProcessNumberEmTags(processTags, processId) {
+    if (!processTags || !processId) return "";
+    for (const [key, tag] of Object.entries(processTags)) {
+        if (tag?.processId === processId || key.startsWith(processId + "-")) {
+            const num = (tag?.processNumber || "").trim();
+            if (num && num !== "(Sem número)") return num;
+        }
+    }
+    return "";
+}
+
+async function carregarDadosDoBuscador(dataInicioInput, dataFimAutomaticaInput) {
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return false;
+
+    const params = new URLSearchParams(window.location.search);
+    const modo = params.get('modo');
+    const processIdParam = params.get('processId');
+    const processNumberUrl = (params.get('processNumber') || "").trim();
+    const empresaIdParam = params.get('empresaId') || params.get('empresaKey');
+
+    const storage = await new Promise(resolve => {
+        chrome.storage.local.get(['convocacaoUnicaTemp', 'processData', 'processTags', 'subKanbanData'], resolve);
+    });
+
+    const tempUnica = storage.convocacaoUnicaTemp || null;
+    const processId = processIdParam || tempUnica?.processId || null;
+    const procData = (processId && storage.processData) ? storage.processData[processId] : null;
+    const subKanban = (processId && storage.subKanbanData) ? storage.subKanbanData[processId] : null;
+
+    // Resolve o número do processo a partir de todas as fontes possíveis
+    const numProcessoResolvido =
+        (procData?.processNumber || procData?.numeroProcesso || procData?.processo || "").trim() ||
+        (tempUnica?.processNumber || "").trim() ||
+        (processNumberUrl !== "(Sem número)" ? processNumberUrl : "") ||
+        buscarProcessNumberEmTags(storage.processTags, processId);
+
+    // Se não houver nenhum dado vindo do buscador, do Kanban ou da URL, usa o fallback legado
+    if (!tempUnica && !procData && !subKanban && !numProcessoResolvido) {
+        return false;
+    }
+
+    // Identifica a empresa no subKanban (por empresaId na URL ou pelo match do título/idAssinador)
+    let empresaData = null;
+    if (subKanban && typeof subKanban === 'object') {
+        if (empresaIdParam && subKanban[empresaIdParam]) {
+            empresaData = subKanban[empresaIdParam];
+        } else if (tempUnica?.idAssinadorPrincipal) {
+            empresaData = Object.values(subKanban).find(
+                emp => String(emp?.assinadorDocs?.principal?.idAssinador) === String(tempUnica.idAssinadorPrincipal)
+            ) || null;
+        }
+    }
+
+    // 1. Preenche Links (Prioridade: tempUnica -> empresaData.assinadorDocs)
+    const link1 = tempUnica?.linkPrincipal || empresaData?.assinadorDocs?.principal?.link || "";
+    const link2 = tempUnica?.linkTCN || empresaData?.assinadorDocs?.anexoTCN?.link || "";
+
+    if (link1) document.getElementById("link_assinatura1").value = link1;
+    if (link2) {
+        document.getElementById("link_assinatura2").value = link2;
+        document.getElementById("incluir_tcn").checked = true;
+    } else if (empresaData && typeof empresaData.incluirTCN === 'boolean') {
+        document.getElementById("incluir_tcn").checked = empresaData.incluirTCN;
+    }
+
+    // 2. Preenche Representantes (se existirem no subKanban)
+    if (empresaData) {
+        const rep1 = empresaData.representante1 || empresaData.nomeRepresentante1 || empresaData.representantes?.[0] || "";
+        const rep2 = empresaData.representante2 || empresaData.nomeRepresentante2 || empresaData.representantes?.[1] || "";
+        if (rep1) document.getElementById("nome_representante1").value = rep1;
+        if (rep2) document.getElementById("nome_representante2").value = rep2;
+    }
+
+    // 3. Preenche Número do Processo
+    if (numProcessoResolvido && numProcessoResolvido !== "(Sem número)") {
+        document.getElementById("numero_processo_1").value = numProcessoResolvido;
+    }
+
+    // 4. Preenche Tipo de Termo e Objeto
+    const tituloBase = tempUnica?.tituloPrincipal || empresaData?.assinadorDocs?.principal?.titulo || procData?.objeto || "";
+    const tipoSelect = document.getElementById("tipo_termo");
+    const objetoInput = document.getElementById("objeto_termo_1");
+
+    if (tipoSelect && tituloBase) {
+        const upper = tituloBase.toUpperCase();
+        if (upper.includes("PRORROG") && upper.includes("ATA")) {
+            tipoSelect.value = "Termo de Prorrogação de Ata";
+        } else if (upper.includes("PRORROG") || upper.includes("ADITIVO")) {
+            tipoSelect.value = "Termo de Prorrogação ";
+        } else if (upper.includes("CONTRATO")) {
+            tipoSelect.value = "Contrato";
+        } else if (upper.includes("ATA")) {
+            tipoSelect.value = "Termo de Ata ";
+        }
+    }
+
+    if (objetoInput) {
+        if (procData?.objeto) {
+            objetoInput.value = procData.objeto;
+        } else if (tituloBase) {
+            objetoInput.value = tituloBase;
+        }
+    }
+
+    // 5. Preenche Modalidade
+    const modInput = document.getElementById("modalidade_licitacao");
+    const modalidadeBruta = procData?.modalidade || procData?.licitacao || "";
+    if (modInput && modalidadeBruta) {
+        modInput.value = modalidadeBruta;
+    }
+
+    // 6. Extração automática do PDF do TCN (link2) ou Principal (link1)
+    const alvoPdf = link2 || link1;
+    if (alvoPdf && typeof TCNExtractor !== "undefined") {
+        try {
+            const extraido = await TCNExtractor.extrairDeUrlOuId(alvoPdf);
+            if (extraido) {
+                const objEl = document.getElementById("objeto_termo_1");
+                const procEl = document.getElementById("numero_processo_1");
+                const rep1El = document.getElementById("nome_representante1");
+                const rep2El = document.getElementById("nome_representante2");
+
+                if (objEl && (!objEl.value || objEl.value === tituloBase) && extraido.objeto) {
+                    objEl.value = extraido.objeto;
+                }
+                if (modInput && !modInput.value && extraido.modalidade) {
+                    modInput.value = extraido.modalidade;
+                }
+                if (procEl && !procEl.value && extraido.processo) {
+                    procEl.value = extraido.processo;
+                }
+                if (rep1El && !rep1El.value && extraido.representante1) {
+                    rep1El.value = extraido.representante1;
+                }
+                if (rep2El && !rep2El.value && extraido.representante2) {
+                    rep2El.value = extraido.representante2;
+                }
+
+                // Salva o número do processo recuperado no processData para futuras aberturas
+                if (processId && procEl?.value && !procData?.processNumber && typeof ConvocacaoBridge !== "undefined") {
+                    await ConvocacaoBridge.updateProcessData(processId, {
+                        processNumber: procEl.value
+                    });
+                }
+            }
+        } catch (err) {
+            console.warn("[ConvocacaoIndividual] Falha ao ler PDF TCN:", err);
+        }
+    }
+
+    // 7. Preenche Datas do Card do Kanban se existirem
+    if (procData?.dataInicio && dataInicioInput) {
+        dataInicioInput.value = normalizarDataParaInput(procData.dataInicio);
+    }
+    if (procData?.dataPrazo && dataFimAutomaticaInput) {
+        dataFimAutomaticaInput.value = normalizarDataParaInput(procData.dataPrazo);
+    }
+
+    // Remove o dado temporário após consumir
+    if (tempUnica && modo === 'unico') {
+        chrome.storage.local.remove('convocacaoUnicaTemp');
+    }
+
+    return true;
+}
+
+function normalizarDataParaInput(dataStr) {
+    if (!dataStr) return "";
+    if (/^\d{4}-\d{2}-\d{2}/.test(dataStr)) return dataStr.substring(0, 10);
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(dataStr)) {
+        const [d, m, a] = dataStr.split('/');
+        return `${a}-${m}-${d}`;
+    }
+    return dataStr;
+}
 
 function executarCalculoDataPadrao(inputInicio, inputFim, listaFeriados) {
     const hoje = new Date();
@@ -65,10 +249,8 @@ function executarCalculoDataPadrao(inputInicio, inputFim, listaFeriados) {
     inputInicio.value = formatarParaInput(hoje);
 
     let diasAdicionados = 0;
-    // Setamos 12h00 para evitar conflitos de Horário de Verão no JavaScript
     let dataFim = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 12, 0, 0);
     
-    // Conta exatamente 5 dias úteis, pulando feriados
     while (diasAdicionados < 5) {
         dataFim.setDate(dataFim.getDate() + 1);
         const diaSemana = dataFim.getDay();
@@ -86,8 +268,7 @@ function executarCalculoDataPadrao(inputInicio, inputFim, listaFeriados) {
 async function gerarEmail() {
     const objeto_termo = document.getElementById('objeto_termo_1').value;
     const tipo_termo = document.getElementById('tipo_termo').value;
-    const modalidade_licitacaomod = document.getElementById('modalidade_licitacao_1').value;
-    const modalidade_licitacaonum = document.getElementById('modalidade_licitacao_2').value;
+    const modalidade_licitacao = document.getElementById('modalidade_licitacao').value.trim();
     const numero_processo = document.getElementById('numero_processo_1').value;
     const nome_representante1 = document.getElementById('nome_representante1').value;
     const nome_representante2 = document.getElementById('nome_representante2').value;
@@ -119,11 +300,10 @@ async function gerarEmail() {
     const fim = converterDataParaObjeto(data_fim);
     numeroDiasUteis = calcularDiasUteis(inicio, fim, listaFeriados);
 
-    if (!objeto_termo || !modalidade_licitacaonum || !numero_processo || !data_inicio_input || !data_fim || !nome_representante1 || !link_assinatura1) {
-        alert("Os Campos Estão Vazios!!!");
-        return; 
-    }
-
+  if (!objeto_termo || !modalidade_licitacao || !numero_processo || !data_inicio_input || !data_fim || !nome_representante1 || !link_assinatura1) {
+    alert("Os Campos Estão Vazios!!!");
+    return; 
+}
     const feriadosEncontrados = verificarFeriadosNoPeriodo(data_inicio_input, data_fim, listaFeriados);
     let mensagemFeriadoHtml = gerarTextoFeriados(feriadosEncontrados, 'Century Gothic', '13px');
 
@@ -145,9 +325,9 @@ async function gerarEmail() {
         </style>
 
         <p>${saudacao}</p>
-        
+
         <p>
-            Rogo assinatura digital do(a) senhor(a) <strong>${nome_representante1}</strong>${nome_representante2 ? ` e do(a) senhor(a) <strong>${nome_representante2}</strong>` : ''}, no <strong>${tipo_termo} ${objeto_termo}</strong>${incluirTCN ? ` e no <strong><span style="color: black;">ANEXO LC-01 - TERMO DE CIÊNCIA E DE NOTIFICAÇÃO</span></strong>` : ''}, decorrente de procedimento licitatório, na modalidade ${modalidade_licitacaomod} <strong>${modalidade_licitacaonum}</strong>, Processo Administrativo nº. <strong>${numero_processo}</strong>, por meio dos links:
+        Rogo assinatura digital do(a) senhor(a) <strong>${nome_representante1}</strong>${nome_representante2 ? ` e do(a) senhor(a) <strong>${nome_representante2}</strong>` : ''}, no <strong>${tipo_termo} ${objeto_termo}</strong>${incluirTCN ? ` e no <strong><span style="color: black;">ANEXO LC-01 - TERMO DE CIÊNCIA E DE NOTIFICAÇÃO</span></strong>` : ''}, decorrente de procedimento licitatório, na modalidade <strong>${modalidade_licitacao}</strong>, Processo Administrativo nº. <strong>${numero_processo}</strong> por meio dos links:
         </p>
         
         <p style="margin-bottom: 2px;"><a href="${link_assinatura1}">${link_assinatura1}</a></p>
@@ -195,9 +375,7 @@ async function gerarEmail() {
     const outputDiv = document.getElementById('output_email');
     const emailGeradoDiv = document.getElementById('email_gerado');
     const tituloEmail = document.getElementById('titulo_email');
-    const processolimpo = numero_processo.replace(/[,.;]/g, "");
-    
-    tituloEmail.innerHTML = `<h2><span style='font-size:16px;font-family:"Arial",sans-serif;color:black;'>Convocação para Assinatura: ${tipo_termo} ${objeto_termo} - ${modalidade_licitacaomod} ${modalidade_licitacaonum} - Processo ${numero_processo}</span></h2>`;
+    tituloEmail.innerHTML = `<h2><span style='font-size:16px;font-family:"Arial",sans-serif;color:black;'>Convocação para Assinatura: ${tipo_termo} ${objeto_termo} - ${modalidade_licitacao} - Processo ${numero_processo}</span></h2>`;
     outputDiv.innerHTML = emailTexto;
     emailGeradoDiv.classList.remove('hidden');
 }
@@ -226,8 +404,6 @@ function calcularDiasUteis(inicio, fim, listaFeriados) {
     let diasUteis = 0;
 
     if (dataAtual >= dataFim) return 0;
-
-    // Inicia a contagem no dia seguinte ao "data_inicio"
     dataAtual.setDate(dataAtual.getDate() + 1);
 
     while (dataAtual <= dataFim) {
@@ -268,13 +444,13 @@ function converterNumeroParaTexto(numero) {
     if (numero >= 20) {
         const dezena = Math.floor(numero / 10);
         texto += (dezena === 2) ? "vinte " :
-                 (dezena === 3) ? "trinta " :
-                 (dezena === 4) ? "quarenta " :
-                 (dezena === 5) ? "cinquenta " :
-                 (dezena === 6) ? "sessenta " :
-                 (dezena === 7) ? "setenta " :
-                 (dezena === 8) ? "oitenta " :
-                 (dezena === 9) ? "noventa " : "";
+        (dezena === 3) ? "trinta " :
+        (dezena === 4) ? "quarenta " :
+        (dezena === 5) ? "cinquenta " :
+        (dezena === 6) ? "sessenta " :
+        (dezena === 7) ? "setenta " :
+        (dezena === 8) ? "oitenta " :
+        (dezena === 9) ? "noventa " : "";
         numero %= 10;
         if (numero > 0) texto += "e ";
     }
@@ -309,13 +485,9 @@ function carregarDadosGerais() {
     return dados ? JSON.parse(dados) : null;
 }
 
-// ==========================================
-// FUNÇÕES AUXILIARES PARA VERIFICAR FERIADOS
-// ==========================================
 function vasculharDatas(obj) {
     let datas = [];
-    if (!obj) return datas;
-    if (typeof obj !== 'object') return datas;
+    if (!obj || typeof obj !== 'object') return datas;
     
     if (Array.isArray(obj)) {
         obj.forEach(item => datas = datas.concat(vasculharDatas(item)));
@@ -446,9 +618,9 @@ function gerarTextoFeriados(feriadosEncontrados, fonte, tamanhoFonte) {
     let textoLei = leis.join(" e ");
     
     let margemEstilo = fonte === 'Arial' 
-        ? "margin-right:0cm;margin-left:0cm;margin:0cm;margin-top:15.0pt;margin-bottom:18.0pt;text-align:justify;" 
-        : "margin:0cm;margin-bottom:.0001pt; margin-top: 15px;";
-        
+    ? "margin-right:0cm;margin-left:0cm;margin:0cm;margin-top:15.0pt;margin-bottom:18.0pt;text-align:justify;" 
+    : "margin:0cm;margin-bottom:.0001pt; margin-top: 15px;";
+
     let familyFont = fonte === 'Arial' ? '"Arial",sans-serif' : '"Century Gothic",sans-serif';
     let pFamilyFont = fonte === 'Arial' ? '"Calibri",sans-serif' : '"Century Gothic",sans-serif';
 
@@ -462,3 +634,13 @@ function gerarTextoFeriados(feriadosEncontrados, fonte, tamanhoFonte) {
         </u>
     </p>`;
 }
+
+const checkManual = document.getElementById('data_fim_manual_check');
+const rowAuto = document.getElementById('data_fim_automatica_row');
+const rowManual = document.getElementById('data_fim_manual_row');
+
+checkManual.addEventListener('change', () => {
+    const isManual = checkManual.checked;
+    rowAuto.style.display = isManual ? 'none' : 'block';
+    rowManual.style.display = isManual ? 'block' : 'none';
+});

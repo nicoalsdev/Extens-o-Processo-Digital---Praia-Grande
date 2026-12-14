@@ -1,5 +1,5 @@
 // Evita travamento silencioso ao abrir arquivos locais
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('../../js/pdf.worker.min.js');
 
 document.getElementById('btnBuscarUrl').addEventListener('click', () => {
     const url = document.getElementById('urlInput').value.trim();

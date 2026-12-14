@@ -25,16 +25,36 @@
             margin-bottom: 20px; /* Space below the form */
         }
         /* A4 preview styles */
-        #preview-container {
-            /* Removed fixed width to allow Bootstrap column sizing */
-            min-height: 29.7cm; /* Minimum A4 height, allows content to grow */
-            margin: 0 auto 20px auto; /* Center horizontally, add bottom margin */
-            background-color: white;
-            box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15); /* More pronounced shadow */
-            padding: 2cm; /* Internal margins for A4 */
-            box-sizing: border-box; /* Ensures padding doesn't increase total size */
-            border: none; /* No border */
-        }
+       #preview-container {
+    min-height: 29.7cm;
+    margin: 0 auto 20px auto;
+    background-color: white;
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15);
+    padding: 2cm;
+    box-sizing: border-box;
+    border: none;
+    
+    /* Configurações solicitadas */
+    font-family: "Bookman Old Style", Georgia, serif;
+    font-size: 9.5pt;
+    line-height: 1.0;
+    color: #000;
+}
+
+/* Garante que todos os elementos copiados para o Word mantenham o padrão */
+#documento-preview,
+#documento-preview p,
+#documento-preview span,
+#documento-preview div {
+    font-family: "Bookman Old Style", Georgia, serif !important;
+    font-size: 9.5pt !important;
+    line-height: 1.0 !important;
+}
+
+#documento-preview p {
+    margin-top: 0;
+    margin-bottom: 0;
+}
         /* Autocomplete styles */
         .autocomplete-items {
             position: absolute;
@@ -68,8 +88,9 @@
             border-radius: 3px;
         }
         .editable {
-            border: 1px dashed #ccc;
-            padding: 2px;
+           /* border: 1px dashed #ccc; 
+            padding: 2px; */
+            color: red;
         }
     </style>
 </head>
