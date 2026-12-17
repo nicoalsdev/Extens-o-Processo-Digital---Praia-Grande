@@ -259,11 +259,11 @@ function extrairIdAssinador(rawLink) {
 // =======================================================================
 function verificarAssinaturasPendentes(locais_necessarios, assinaturas_feitas, secretarias_map) {
     const normalize = str =>
-        (str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toUpperCase()
-        .trim();
+    (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .trim();
 
     const responsaveis_que_assinaram = new Set(
         assinaturas_feitas.map(a => normalize(corrigirNomeAssinante(a.responsavel)))
@@ -391,11 +391,11 @@ function generateAssinaturaTooltipContent(status_assinaturas, agrupadas = {}, ul
     let tooltipHtml = `<span class='d-block text-center mb-1'>SECRETARIAS</span>`;
 
     const normalize = str =>
-        (str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toUpperCase()
-        .trim();
+    (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .trim();
 
     const badgesHtml = status_assinaturas.map(status => {
         let label = status.abreviacao || status.secretaria;
@@ -514,11 +514,11 @@ function corrigirNomeAssinante(nome) {
 
 function agruparAssinaturas(assinaturas) {
     const normalize = str =>
-        (str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toUpperCase()
-        .trim();
+    (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .trim();
 
     const contagem = {};
 
@@ -654,11 +654,11 @@ function preloadListaBusca() {
 
 function mapearAssinaturasPorSecretaria(assinaturas, secretarias, locaisProcesso) {
     const normalize = str =>
-        (str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toUpperCase()
-        .trim();
+    (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .trim();
 
     const nomesAssinantes = assinaturas.map(a => normalize(a.responsavel));
     let secretariasProcesso = [];
@@ -1138,7 +1138,7 @@ function injetarElementosDeInterface() {
     <div id="floatingSelectionBar" class="floating-selection-bar shadow-lg">
         <span id="selectionCount" class="floating-selection-count fw-bold m-0 p-0">0 selecionados</span>
         <div class="vr bg-secondary opacity-25 mx-2"></div>
-        
+
         <button id="btnBulkDownload" type="button" class="selection-action btn btn-primary">
             <i class="fa fa-download"></i>
             <span>Baixar</span>
@@ -1471,18 +1471,18 @@ document.addEventListener('click', async e => {
         const ehTCN = (cat, title) => {
             const t = (cat + ' ' + title).toUpperCase();
             return t.includes('TCN') || t.includes('CIENCIA') || t.includes('CIÊNCIA') ||
-                   t.includes('NOTIFICACAO') || t.includes('NOTIFICAÇÃO') || t.includes('LC-01');
+            t.includes('NOTIFICACAO') || t.includes('NOTIFICAÇÃO') || t.includes('LC-01');
         };
 
         const normalizarBase = (str) => {
             if (!str) return '';
             return str
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .toUpperCase()
-                .replace(/TCN|TERMO\s+DE\s+CIENCIA\s+E\s+NOTIFICACAO|ANEXO\s+LC-01|CONTRATO|TERMO|ATA|CIENCIA|CIÊNCIA|NOTIFICACAO|NOTIFICAÇÃO/gi, '')
-                .replace(/[^A-Z0-9]/g, '')
-                .trim();
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toUpperCase()
+            .replace(/TCN|TERMO\s+DE\s+CIENCIA\s+E\s+NOTIFICACAO|ANEXO\s+LC-01|CONTRATO|TERMO|ATA|CIENCIA|CIÊNCIA|NOTIFICACAO|NOTIFICAÇÃO/gi, '')
+            .replace(/[^A-Z0-9]/g, '')
+            .trim();
         };
 
         const [docA, docB] = docs;
@@ -1511,7 +1511,7 @@ document.addEventListener('click', async e => {
                 if (!pdata.processNumber) continue;
                 const board = pdata.board || 'Sem board';
                 const prazo = pdata.dataPrazo ? ConvocacaoBridge.formatBR(ConvocacaoBridge.parseISO(pdata.dataPrazo)) : '—';
-                opcoesHtml += `<option value="${pid}">${pdata.processNumber} — ${board} (Prazo: ${prazo})</option>`;
+                opcoesHtml += `<option value="${pid}">${pdata.processNumber}</option>`;
             }
         }
 
@@ -1525,18 +1525,18 @@ document.addEventListener('click', async e => {
                 </div>
                 <label class="form-label fw-bold">Vincular a processo do Kanban (opcional):</label>
                 <select id="swalSelectProcessoUnico" class="form-select">${opcoesHtml}</select>
-            `,
-            showCancelButton: true,
-            confirmButtonText: 'Abrir Convocação Individual',
-            confirmButtonColor: '#0dcaf0',
-            cancelButtonText: 'Cancelar',
-            focusConfirm: false,
-            preConfirm: () => {
-                return document.getElementById('swalSelectProcessoUnico')?.value || '';
-            }
-        });
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Abrir Convocação Individual',
+                confirmButtonColor: '#0dcaf0',
+                cancelButtonText: 'Cancelar',
+                focusConfirm: false,
+                preConfirm: () => {
+                    return document.getElementById('swalSelectProcessoUnico')?.value || '';
+                }
+            });
 
-       if (!isConfirmed) return;
+        if (!isConfirmed) return;
 
         // Monta o par no mesmo formato esperado por salvarVinculacaoKanban
         const parSelecionado = [{
@@ -1902,8 +1902,8 @@ async function vincularGrupoAoKanban(nomeGrupo) {
 
     // 3. Filtra documentos do grupo
     const docsGrupo = idsGrupo
-        .map(id => mapaDocs.get(id))
-        .filter(Boolean);
+    .map(id => mapaDocs.get(id))
+    .filter(Boolean);
 
     if (docsGrupo.length === 0) {
         Swal.fire("Aviso", "Nenhum documento encontrado para este grupo.", "info");
@@ -1979,7 +1979,7 @@ async function vincularGrupoAoKanban(nomeGrupo) {
     }
 
     // 6. Prepara opções do <select> usando estritamente processNumber
-    const opcoesKanban = prepararOpcoesKanban(processData, pares);
+    const opcoesKanban = prepararOpcoesKanban(processData, pares, nomeGrupo);
 
     if (opcoesKanban.length === 0) {
         console.warn("[VincularKanban] Nenhum item com processNumber encontrado em:", processData);
@@ -2008,7 +2008,6 @@ async function vincularGrupoAoKanban(nomeGrupo) {
         didOpen: () => {
             const select = document.getElementById("swal-select-processo");
             if (select) {
-                tornarSelectPesquisavel(select);
                 destacarCardsCorrespondentes(select, pares);
             }
         }
@@ -2032,9 +2031,9 @@ async function vincularGrupoAoKanban(nomeGrupo) {
 function agruparDocumentosEmPares(docs) {
     const ehAnexoTCN = (doc) => {
         const textoCompleto = `${doc.Categoria || ""} ${doc.Title || ""}`
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toUpperCase();
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase();
 
         return (
             textoCompleto.includes("TCN") ||
@@ -2049,12 +2048,12 @@ function agruparDocumentosEmPares(docs) {
     const extrairBaseLimpa = (titulo) => {
         if (!titulo) return "";
         return titulo
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toUpperCase()
-            .replace(/\b(TERMO\s+DE\s+CIENCIA\s+E\s+DE?\s*NOTIFICACAO|ANEXO\s+LC[\s-]*01|TCN|CONTRATO|TERMO\s+ADITIVO|ADITIVO|TERMO|ATA\s+DE\s+REGISTRO\s+DE\s+PRECOS|ATA|CIENCIA|NOTIFICACAO|N[º°o]?)\b/g, " ")
-            .replace(/[^A-Z0-9]/g, "")
-            .trim();
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase()
+        .replace(/\b(TERMO\s+DE\s+CIENCIA\s+E\s+DE?\s*NOTIFICACAO|ANEXO\s+LC[\s-]*01|TCN|CONTRATO|TERMO\s+ADITIVO|ADITIVO|TERMO|ATA\s+DE\s+REGISTRO\s+DE\s+PRECOS|ATA|CIENCIA|NOTIFICACAO|N[º°o]?)\b/g, " ")
+        .replace(/[^A-Z0-9]/g, "")
+        .trim();
     };
 
     const principais = [];
@@ -2084,8 +2083,8 @@ function agruparDocumentosEmPares(docs) {
                 basePrincipal &&
                 baseAnexo &&
                 (basePrincipal === baseAnexo ||
-                 baseAnexo.includes(basePrincipal) ||
-                 basePrincipal.includes(baseAnexo))
+                   baseAnexo.includes(basePrincipal) ||
+                   basePrincipal.includes(baseAnexo))
             ) {
                 anexoEncontrado = anexos[i];
                 idxAnexo = i;
@@ -2111,12 +2110,16 @@ function agruparDocumentosEmPares(docs) {
     return pares;
 }
 
-function prepararOpcoesKanban(processData, pares) {
+function prepararOpcoesKanban(processData, pares, nomeGrupo = "") {
+    const limparNumero = (str) => String(str || "").replace(/[\.\-\s]/g, "").toUpperCase();
+    const grupoLimpo = limparNumero(nomeGrupo);
+    const grupoDigitos = String(nomeGrupo || "").replace(/\D/g, "");
+
     const processosNosTitulos = new Set();
     for (const { principal, anexoTCN } of pares) {
         for (const doc of [principal, anexoTCN].filter(Boolean)) {
-            const matches = (doc.Title || "").match(/(\d{1,6}\/\d{4})/g);
-            if (matches) matches.forEach(m => processosNosTitulos.add(m));
+            const matches = (doc.Title || "").match(/(\d{1,6}(?:\.\d{3})?\/\d{4})/g);
+            if (matches) matches.forEach(m => processosNosTitulos.add(limparNumero(m)));
         }
     }
 
@@ -2125,6 +2128,8 @@ function prepararOpcoesKanban(processData, pares) {
         if (!data || typeof data !== "object" || !data.processNumber) continue;
 
         const processNumber = String(data.processNumber).trim();
+        const pnLimpo = limparNumero(processNumber);
+        const pnDigitos = processNumber.replace(/\D/g, "");
         const board = data.board || data.coluna || data.status || "Geral";
         const objeto = data.objeto || data.empresa || "";
 
@@ -2136,11 +2141,20 @@ function prepararOpcoesKanban(processData, pares) {
         }
 
         const extraInfo = objeto ? ` — ${truncar(objeto, 35)}` : "";
-        const titulo = `${processNumber}${extraInfo} (${board} | Prazo: ${dataPrazo})`;
+        const titulo = `${processNumber}${extraInfo}`;
 
-        const temMatch = [...processosNosTitulos].some(
-            pn => processNumber.includes(pn) || pn.includes(processNumber)
+        // Prioridade 1: match com o nome do grupo
+        const matchGrupo = (
+            (grupoLimpo && (pnLimpo.includes(grupoLimpo) || grupoLimpo.includes(pnLimpo))) ||
+            (grupoDigitos.length >= 4 && (pnDigitos.includes(grupoDigitos) || grupoDigitos.includes(pnDigitos)))
         );
+
+        // Prioridade 2: match com números encontrados nos títulos dos documentos
+        const matchTitulo = [...processosNosTitulos].some(
+            pn => pnLimpo.includes(pn) || pn.includes(pnLimpo)
+        );
+
+        const temMatch = matchGrupo || matchTitulo;
 
         opcoes.push({
             processId,
@@ -2148,11 +2162,13 @@ function prepararOpcoesKanban(processData, pares) {
             board,
             dataPrazo,
             titulo,
-            temMatch
+            temMatch,
+            matchGrupo
         });
     }
 
     opcoes.sort((a, b) => {
+        if (a.matchGrupo !== b.matchGrupo) return b.matchGrupo - a.matchGrupo;
         if (a.temMatch !== b.temMatch) return b.temMatch - a.temMatch;
         if (a.board !== b.board) return a.board.localeCompare(b.board);
         return a.processNumber.localeCompare(b.processNumber, undefined, { numeric: true });
@@ -2166,13 +2182,15 @@ function gerarHtmlModalVinculacao(pares, opcoesKanban) {
         <style>
             #swal-vinculacao-resumo { max-height: 300px; overflow-y: auto; margin-bottom: 1rem; }
             .par-row { display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid #dee2e6; font-size: 0.85rem; }
-            .par-principal { flex: 1; color: #212529; }
+            .par-principal { flex: 1; }
             .par-anexo { flex: 1; color: #198754; }
             .par-orphan { color: #dc3545; font-style: italic; }
             .par-label { font-weight: 600; min-width: 80px; }
-            #swal-select-processo { width: 100%; padding: 0.5rem; font-size: 0.9rem; }
-            .opcao-match { background-color: #e7f5e7 !important; font-weight: 600; }
-            .optgroup-label { font-weight: 700; color: #495057; }
+            #swal-select-processo {
+                width: 100%; padding: 0.5rem; font-size: 0.9rem;
+            }
+            .opcao-match { font-weight: 600; }
+            .optgroup-label { font-weight: 700; }
         </style>
         <div id="swal-vinculacao-resumo">
             <div class="fw-bold mb-2 text-primary">Pares identificados (${pares.length}):</div>
@@ -2215,7 +2233,7 @@ function gerarHtmlModalVinculacao(pares, opcoesKanban) {
 
     html += `
         <label for="swal-select-processo" class="form-label fw-bold">Selecione o processo no Kanban:</label>
-        <select id="swal-select-processo" class="form-select" required>
+        <select id="swal-select-processo" class="form-select text-dark" required>
             <option value="" disabled selected>— Escolha um processo —</option>
     `;
 
@@ -2285,66 +2303,66 @@ function truncar(str, max) {
 }
 
 async function salvarVinculacaoKanban(processId, pares, nomeGrupo, processData) {
-    const subKanbanAtual = await ConvocacaoBridge.getSubKanbanData(processId) || {};
+ const subKanbanAtual = await ConvocacaoBridge.getSubKanbanData(processId) || {};
 
-    for (const { principal, anexoTCN, isOrphanTCN } of pares) {
-        if (isOrphanTCN) continue;
+ for (const { principal, anexoTCN, isOrphanTCN } of pares) {
+    if (isOrphanTCN) continue;
 
-        const empresaKey = gerarChaveEmpresa(principal.Title);
-        if (!empresaKey) continue;
+    const empresaKey = gerarChaveEmpresa(principal.Title);
+    if (!empresaKey) continue;
 
-        const sharepointId = String(principal.ID);
-        const idAssinador = extrairIdAssinador(principal.Link_x0020_Documento) || "";
-        const linkAssinador = sanitizeLinkField(principal.Link_x0020_Documento) || "";
+    const sharepointId = String(principal.ID);
+    const idAssinador = extrairIdAssinador(principal.Link_x0020_Documento) || "";
+    const linkAssinador = sanitizeLinkField(principal.Link_x0020_Documento) || "";
 
-        let anexoTCNData = null;
-        if (anexoTCN) {
-            anexoTCNData = {
-                sharepointId: String(anexoTCN.ID),
-                idAssinador: extrairIdAssinador(anexoTCN.Link_x0020_Documento) || "",
-                titulo: anexoTCN.Title,
-                link: sanitizeLinkField(anexoTCN.Link_x0020_Documento) || "",
-                assinadoDigital: false
-            };
-        }
-
-        const empresaExistente = subKanbanAtual[empresaKey];
-
-        subKanbanAtual[empresaKey] = {
-            ...empresaExistente,
-            id: empresaKey,
-            nomeAbreviado: extrairNomeEmpresa(principal.Title) || empresaKey,
-            assinadorDocs: {
-                principal: {
-                    sharepointId,
-                    idAssinador,
-                    titulo: principal.Title,
-                    link: linkAssinador,
-                    assinadoDigital: empresaExistente?.assinadorDocs?.principal?.assinadoDigital || false
-                },
-                anexoTCN: anexoTCNData
-            },
-            incluirTCN: !!anexoTCNData,
-            ata: empresaExistente?.ata || extrairNumeroAta(principal.Title) || "",
-            status: empresaExistente?.status || "Pendente"
+    let anexoTCNData = null;
+    if (anexoTCN) {
+        anexoTCNData = {
+            sharepointId: String(anexoTCN.ID),
+            idAssinador: extrairIdAssinador(anexoTCN.Link_x0020_Documento) || "",
+            titulo: anexoTCN.Title,
+            link: sanitizeLinkField(anexoTCN.Link_x0020_Documento) || "",
+            assinadoDigital: false
         };
     }
 
-    await ConvocacaoBridge.setSubKanbanData(processId, subKanbanAtual);
+    const empresaExistente = subKanbanAtual[empresaKey];
 
-    const procData = processData[processId] || {};
-    await ConvocacaoBridge.updateProcessData(processId, {
-        grupoAssinadorVinculado: nomeGrupo,
-        history: [
-            ...(procData.history || []),
-            {
-                date: Date.now(),
-                action: `Grupo do Assinador "${nomeGrupo}" vinculado (${pares.length} pares de documentos)`
-            }
-        ]
-    });
+    subKanbanAtual[empresaKey] = {
+        ...empresaExistente,
+        id: empresaKey,
+        nomeAbreviado: extrairNomeEmpresa(principal.Title) || empresaKey,
+        assinadorDocs: {
+            principal: {
+                sharepointId,
+                idAssinador,
+                titulo: principal.Title,
+                link: linkAssinador,
+                assinadoDigital: empresaExistente?.assinadorDocs?.principal?.assinadoDigital || false
+            },
+            anexoTCN: anexoTCNData
+        },
+        incluirTCN: !!anexoTCNData,
+        ata: empresaExistente?.ata || extrairNumeroAta(principal.Title) || "",
+        status: empresaExistente?.status || "Pendente"
+    };
+}
 
-    console.log(`[VincularKanban] Processo ${processId} atualizado com grupo "${nomeGrupo}"`);
+await ConvocacaoBridge.setSubKanbanData(processId, subKanbanAtual);
+
+const procData = processData[processId] || {};
+await ConvocacaoBridge.updateProcessData(processId, {
+    grupoAssinadorVinculado: nomeGrupo,
+    history: [
+        ...(procData.history || []),
+        {
+            date: Date.now(),
+            action: `Grupo do Assinador "${nomeGrupo}" vinculado (${pares.length} pares de documentos)`
+        }
+    ]
+});
+
+console.log(`[VincularKanban] Processo ${processId} atualizado com grupo "${nomeGrupo}"`);
 }
 
 function gerarChaveEmpresa(titulo) {
