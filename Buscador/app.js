@@ -3,7 +3,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('../../js/pdf.wor
 
 document.getElementById('btnBuscarUrl').addEventListener('click', () => {
     const url = document.getElementById('urlInput').value.trim();
-    if (url) processarPdfPorUrl(url);
+    if (url) processarPdfPorUrl2(url);
 });
 
 document.getElementById('pdfInput').addEventListener('change', async function(event) {
@@ -38,6 +38,72 @@ async function processarPdfPorUrl(urlInformada) {
         if (!response.ok) {
             const erroTxt = await response.text();
             throw new Error(`Status ${response.status}: ${erroTxt}`);
+        }
+
+        const arrayBuffer = await response.arrayBuffer();
+        await lerArrayBufferPdf(arrayBuffer);
+
+    } catch (erro) {
+        console.error('Erro detalhado:', erro);
+        elObjeto.textContent = 'Erro: ' + erro.message;
+        elModalidade.textContent = '-';
+    }
+}
+
+async function processarPdfPorUrl2(urlInformada) {
+    const outputDiv = document.getElementById('output');
+    const elObjeto = document.getElementById('resObjeto');
+    const elModalidade = document.getElementById('resModalidade');
+    
+    outputDiv.style.display = 'block';
+    elObjeto.textContent = 'Buscando documento...';
+    elModalidade.textContent = '...';
+
+    try {
+        const urlObj = new URL(urlInformada);
+        let pdfUrl = urlInformada;
+
+        // Se o link já for do viewer.html, extrai o parâmetro file
+        if (urlObj.pathname.includes('viewer.html') && urlObj.searchParams.has('file')) {
+            const caminhoArquivo = urlObj.searchParams.get('file');
+            pdfUrl = new URL(caminhoArquivo, urlObj.origin).href;
+        }
+
+        // Faz o fetch direto pela extensão (sem servidor.py)
+        let response = await fetch(pdfUrl);
+        if (!response.ok) {
+            throw new Error(`Erro HTTP ${response.status} ao acessar o link.`);
+        }
+
+        const contentType = response.headers.get('content-type') || '';
+
+        // Se o link retornou uma página HTML em vez do PDF direto, procura o link do PDF dentro dela
+        if (contentType.includes('text/html')) {
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            
+            // Procura em iframes, embeds ou links que apontem para o PDF ou viewer
+            const iframe = doc.querySelector('iframe[src*="viewer"], iframe[src*=".pdf"], embed[src*=".pdf"], object[data*=".pdf"]');
+            const linkDireto = doc.querySelector('a[href*=".pdf"], a[href*="download"], a[href*="baixar"]');
+
+            let caminhoEncontrado = iframe?.getAttribute('src') || iframe?.getAttribute('data') || linkDireto?.getAttribute('href');
+
+            if (!caminhoEncontrado) {
+                throw new Error('A página abriu, mas o link interno do PDF não foi localizado no HTML.');
+            }
+
+            // Se encontrou um viewer.html dentro do HTML, extrai o parâmetro 'file'
+            const urlInterna = new URL(caminhoEncontrado, urlObj.origin);
+            if (urlInterna.pathname.includes('viewer.html') && urlInterna.searchParams.has('file')) {
+                caminhoEncontrado = urlInterna.searchParams.get('file');
+            }
+
+            const urlRealPdf = new URL(caminhoEncontrado, urlObj.origin).href;
+            response = await fetch(urlRealPdf);
+
+            if (!response.ok) {
+                throw new Error(`Erro HTTP ${response.status} ao baixar o PDF interno.`);
+            }
         }
 
         const arrayBuffer = await response.arrayBuffer();

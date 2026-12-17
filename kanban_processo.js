@@ -144,6 +144,98 @@ function verificarAssinaturaEmpresa(assinaturas, empresa) {
     return { assinou: true, dataMaisRecente: dataFormatada };
 }
 
+document.getElementById('excelUpload').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+        const data = new Uint8Array(event.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(worksheet);
+
+        let empresasImportadas = 0;
+        let empresasMescladas = 0;
+
+        json.forEach(row => {
+            const ata = String(row['Ata'] || '').trim();
+            const nomeComp = String(row['Razão Social'] || '').trim();
+            const nomeAb = String(row['abrev'] || (nomeComp ? nomeComp.substring(0, 15) : '')).trim();
+            const cnpj = String(row['CNPJ'] || '').trim();
+            const email = String(row['Email'] || row['E-mail'] || '').trim();
+            const responsavel = String(row['Responsável'] || '').trim();
+            const rep1 = String(row['Representante 1'] || row['Representante1'] || '').trim();
+            const rep2 = String(row['Representante 2'] || row['Representante2'] || '').trim();
+
+            const existente = encontrarEmpresaExistente(ata, cnpj, nomeComp, nomeAb);
+
+            if (existente) {
+                // MESCLA: só preenche o que está vazio/faltando, sem mexer em datas, status, toggles ou assinadorDocs
+                let atualizou = false;
+
+                if (!existente.email && email) { existente.email = email; atualizou = true; }
+                if (!existente.cnpj && cnpj) { existente.cnpj = cnpj; atualizou = true; }
+                if (!existente.nomeCompleto && nomeComp) { existente.nomeCompleto = nomeComp; atualizou = true; }
+                if (!existente.nomeAbreviado && nomeAb) { existente.nomeAbreviado = nomeAb; atualizou = true; }
+                if (!existente.ata && ata) { existente.ata = ata; atualizou = true; }
+                if (!existente.responsavel && responsavel) { existente.responsavel = responsavel; atualizou = true; }
+                if (!existente.representante1 && rep1) { existente.representante1 = rep1; atualizou = true; }
+                if (!existente.representante2 && rep2) { existente.representante2 = rep2; atualizou = true; }
+
+                if (atualizou) empresasMescladas++;
+            } else {
+                // NOVA EMPRESA: só cria manual se não houver cadastro digital/existente
+                const id = 'emp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+                empresasData[id] = {
+                    id,
+                    nomeAbreviado: nomeAb || 'Empresa Sem Nome',
+                    nomeCompleto: nomeComp || nomeAb || 'Empresa Sem Nome',
+                    ata,
+                    cnpj,
+                    email,
+                    responsavel,
+                    dataAssinatura: '',
+                    status: 'Pendente',
+                    assinaturaAjuste: false,
+                    assinaturaTCN: false,
+                    representante1: rep1,
+                    representante2: rep2
+                };
+                empresasImportadas++;
+            }
+        });
+
+        if (empresasImportadas > 0 || empresasMescladas > 0) {
+            await salvarDados();
+            renderizarCards();
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    toast: true,
+                    position: 'bottom-end',
+                    showConfirmButton: false,
+                    timer: 4000,
+                    icon: 'success',
+                    title: `${empresasMescladas} mesclada(s), ${empresasImportadas} nova(s) importada(s)!`
+                });
+            }
+        } else if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                toast: true,
+                position: 'bottom-end',
+                showConfirmButton: false,
+                timer: 3000,
+                icon: 'info',
+                title: 'Nenhum dado novo para mesclar ou importar.'
+            });
+        }
+
+        e.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+});
+
 async function sincronizarStatusAssinaturas(silencioso = true) {
     const btn = document.getElementById("btnSincronizarAssinaturas");
     if (btn) {
@@ -366,7 +458,7 @@ function abrirModalEmpresa(id) {
 
     document.getElementById('toggleAssinaturaAjuste').checked = !!empresa.assinaturaAjuste;
     document.getElementById('toggleAssinaturaTCN').checked = !!empresa.assinaturaTCN;
-
+    document.getElementById('modalEmpresaEmail').value = empresa.email || '';
     const inputData = document.getElementById('modalEmpresaDataAssinatura');
     const dataSalva = empresa.dataAssinatura;
 
@@ -432,6 +524,8 @@ document.getElementById('btnSalvarEdicaoEmpresa').addEventListener('click', asyn
     empresasData[currentEmpresaId].description = document.getElementById('modalEmpresaComentario').value.trim();
     empresasData[currentEmpresaId].representante1 = document.getElementById('modalEmpresaRep1').value.trim();
     empresasData[currentEmpresaId].representante2 = document.getElementById('modalEmpresaRep2').value.trim();
+
+    empresasData[currentEmpresaId].email = document.getElementById('modalEmpresaEmail').value.trim();
 
     empresasData[currentEmpresaId].assinaturaAjuste = document.getElementById('toggleAssinaturaAjuste').checked;
     empresasData[currentEmpresaId].assinaturaTCN = document.getElementById('toggleAssinaturaTCN').checked;
@@ -508,62 +602,75 @@ function inicializarSortables() {
     });
 }
 
-document.getElementById('excelUpload').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-        const data = new Uint8Array(event.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-        const json = XLSX.utils.sheet_to_json(worksheet);
-
-        let empresasImportadas = 0;
-
-        json.forEach(row => {
-            const ata = row['Ata'] || '';
-            const nomeComp = row['Razão Social'] || 'Empresa Sem Nome';
-            const nomeAb = row['abrev'] || nomeComp.substring(0, 15);
-
-            const cnpj = row['CNPJ'] || '';
-            const email = row['Email'] || '';
-            const responsavel = row['Responsável'] || '';
-            const rep1 = row['Representante 1'] || row['Representante1'] || '';
-            const rep2 = row['Representante 2'] || row['Representante2'] || '';
-
-            const id = 'emp_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-
-            empresasData[id] = {
-                id, nomeAbreviado: nomeAb, nomeCompleto: nomeComp, ata, cnpj, email, responsavel,
-                dataAssinatura: '', status: 'Pendente',
-                assinaturaAjuste: false, assinaturaTCN: false,
-                representante1: rep1, representante2: rep2
-            };
-            empresasImportadas++;
-        });
-
-        if (empresasImportadas > 0) {
-            await salvarDados();
-            renderizarCards();
-            if (typeof Swal !== 'undefined') Swal.fire({ toast: true, position: 'bottom-end', showConfirmButton: false, timer: 3000, icon: 'success', title: `${empresasImportadas} empresas importadas!` });
-        }
-        e.target.value = '';
-    };
-    reader.readAsArrayBuffer(file);
-});
-
-if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-    chrome.storage.onChanged.addListener((changes, areaName) => {
-        if (areaName === 'local' && changes.subKanbanData) {
-            const novosDados = (changes.subKanbanData.newValue || {})[processId] || {};
-            if (JSON.stringify(empresasData) !== JSON.stringify(novosDados)) {
-                empresasData = novosDados;
-                renderizarCards();
-            }
-        }
-    });
+function normalizarCnpj(valor) {
+    return String(valor || '').replace(/\D/g, '');
 }
+
+function normalizarAta(valor) {
+    const str = String(valor || '').trim().toUpperCase();
+    if (!str) return '';
+    // Pega apenas os dígitos antes da barra (ex: "ATA 012/2026" -> "12", "005" -> "5")
+    const partePrincipal = str.split('/')[0];
+    const apenasNumeros = partePrincipal.replace(/\D/g, '');
+    return apenasNumeros ? String(parseInt(apenasNumeros, 10)) : str.replace(/\s+/g, '');
+}
+
+function normalizarNomeEmpresa(valor) {
+    return String(valor || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') // remove acentos
+        .toUpperCase()
+        .replace(/\b(LTDA|ME|EPP|EIRELI|S\/?A|SOCIEDADE|LIMITADA|COMERCIO|SERVICOS|DISTRIBUIDORA|INDUSTRIA|IMPORTADORA|EXPORTADORA|BRASIL|DO|DA|DE|DOS|DAS|E)\b/g, ' ')
+        .replace(/[^A-Z0-9]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function ehDigital(emp) {
+    return !!(emp.assinadorDocs && (emp.assinadorDocs.principal || emp.assinadorDocs.anexoTCN));
+}
+
+function encontrarEmpresaExistente(ataExcel, cnpjExcel, nomeCompExcel, nomeAbExcel) {
+    const cnpjNorm = normalizarCnpj(cnpjExcel);
+    const ataNorm = normalizarAta(ataExcel);
+    const nomeCompNorm = normalizarNomeEmpresa(nomeCompExcel);
+    const nomeAbNorm = normalizarNomeEmpresa(nomeAbExcel);
+
+    // Ordena para checar as empresas DIGITAIS primeiro
+    const existentes = Object.values(empresasData).sort((a, b) => {
+        return (ehDigital(b) ? 1 : 0) - (ehDigital(a) ? 1 : 0);
+    });
+
+    // 1. Match por CNPJ (apenas números)
+    if (cnpjNorm.length >= 11) {
+        const porCnpj = existentes.find(emp => normalizarCnpj(emp.cnpj) === cnpjNorm);
+        if (porCnpj) return porCnpj;
+    }
+
+    // 2. Match por Nº da Ata (número principal sem zeros à esquerda)
+    if (ataNorm) {
+        const porAta = existentes.find(emp => normalizarAta(emp.ata) === ataNorm);
+        if (porAta) return porAta;
+    }
+
+    // 3. Match por Nome / Razão Social (ex: Excel "ACME COMÉRCIO LTDA" vs Digital "ACME")
+    const nomesExcel = [nomeCompNorm, nomeAbNorm].filter(n => n.length >= 3);
+    if (nomesExcel.length > 0) {
+        const porNome = existentes.find(emp => {
+            const nEmp1 = normalizarNomeEmpresa(emp.nomeCompleto);
+            const nEmp2 = normalizarNomeEmpresa(emp.nomeAbreviado);
+            const nomesEmp = [nEmp1, nEmp2].filter(n => n.length >= 3);
+
+            return nomesExcel.some(ne =>
+                nomesEmp.some(nd => ne === nd || ne.includes(nd) || nd.includes(ne))
+            );
+        });
+        if (porNome) return porNome;
+    }
+
+    return null;
+}
+
 
 function configurarEventosModais() {
     document.getElementById('btnNovaEmpresaModal').addEventListener('click', (e) => {
