@@ -57,92 +57,7 @@ async function salvarDados() {
 // =========================================================================
 // SINCRONIZAÇÃO AUTOMÁTICA DE ASSINATURAS COM O ASSINADOR DIGITAL EXTERNO
 // =========================================================================
-function normalizarNomeAssinante(str) {
-    return (str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toUpperCase()
-        .trim();
-}
 
-function obterNomesInternosPrefeitura() {
-    const internos = new Set([
-        "ALBERTO PEREIRA MOURAO", // Prefeito (não consta na lista de secretarias)
-        "SORAIA MOURAO MILAN"     // Variação sem abreviação retornada pelo Assinador
-    ]);
-
-    // Lê todos os secretários e subsecretários diretamente do secretarias.js
-    if (typeof secretarias !== "undefined" && Array.isArray(secretarias)) {
-        for (const sec of secretarias) {
-            if (sec?.nome) {
-                internos.add(normalizarNomeAssinante(sec.nome));
-            }
-        }
-    }
-    return internos;
-}
-
-async function consultarAssinaturasDocumento(idAssinador) {
-    if (!idAssinador) return [];
-    const url = `https://assinadordigitalexterno.praiagrande.sp.gov.br/sign/pades/signers/${idAssinador}`;
-    try {
-        const res = await fetch(url, { method: "GET", credentials: "include" });
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data) ? data : [];
-    } catch (e) {
-        console.warn(`[SubKanban] Falha ao consultar assinador (${idAssinador}):`, e);
-        return [];
-    }
-}
-
-function verificarAssinaturaEmpresa(assinaturas, empresa) {
-    if (!Array.isArray(assinaturas) || assinaturas.length === 0) {
-        return { assinou: false, dataMaisRecente: null };
-    }
-
-    const rep1 = normalizarNomeAssinante(empresa.representante1);
-    const rep2 = normalizarNomeAssinante(empresa.representante2);
-    const repsCadastrados = [rep1, rep2].filter(Boolean);
-    const nomesPrefeitura = obterNomesInternosPrefeitura();
-
-    const assinaturasEmpresa = assinaturas.filter(a => {
-        const nome = normalizarNomeAssinante(a.responsavel);
-        if (!nome) return false;
-
-        // Ignora qualquer secretário/subsecretário do secretarias.js e o Prefeito
-        if (nomesPrefeitura.has(nome)) return false;
-
-        // Se temos representantes cadastrados no card, exige correspondência com um deles
-        if (repsCadastrados.length > 0) {
-            return repsCadastrados.some(rep => nome.includes(rep) || rep.includes(nome));
-        }
-
-        // Sem representante cadastrado, aceita qualquer signatário externo (não Prefeitura)
-        return true;
-    });
-
-    if (assinaturasEmpresa.length === 0) {
-        return { assinou: false, dataMaisRecente: null };
-    }
-
-    let maiorTimestamp = 0;
-    for (const a of assinaturasEmpresa) {
-        const rawData = a.dataHora || a.data || a.created || a.dataAssinatura || a.Data || a.signedAt;
-        if (rawData) {
-            const dt = new Date(rawData);
-            if (!isNaN(dt.getTime()) && dt.getTime() > maiorTimestamp) {
-                maiorTimestamp = dt.getTime();
-            }
-        }
-    }
-
-    const dataFormatada = maiorTimestamp > 0
-        ? new Date(maiorTimestamp).toLocaleDateString("pt-BR")
-        : new Date().toLocaleDateString("pt-BR");
-
-    return { assinou: true, dataMaisRecente: dataFormatada };
-}
 
 document.getElementById('excelUpload').addEventListener('change', (e) => {
     const file = e.target.files[0];
@@ -243,88 +158,10 @@ async function sincronizarStatusAssinaturas(silencioso = true) {
         btn.innerHTML = `<i class="fa fa-spinner fa-spin"></i> Verificando...`;
     }
 
-    let houveAlteracao = false;
-    let totalAtualizados = 0;
-
     try {
-        const empresas = Object.values(empresasData);
+        const resultado = await AssinadorSync.syncProcesso(empresasData);
 
-        for (const emp of empresas) {
-            const docPrincipal = emp.assinadorDocs?.principal;
-            const docTCN = emp.assinadorDocs?.anexoTCN;
-
-            if (!docPrincipal?.idAssinador && !docTCN?.idAssinador) continue;
-            if (emp.status === "NaoAssinara") continue;
-
-            let mudouEstaEmpresa = false;
-            let dataAssinaturaEncontrada = emp.dataAssinatura || "";
-
-            // 1. Verifica Termo Principal
-            if (docPrincipal?.idAssinador) {
-                const assinaturasPrin = await consultarAssinaturasDocumento(docPrincipal.idAssinador);
-                const checkPrin = verificarAssinaturaEmpresa(assinaturasPrin, emp);
-
-                if (checkPrin.assinou) {
-                    if (!emp.assinaturaAjuste) {
-                        emp.assinaturaAjuste = true;
-                        emp.assinadorDocs.principal.assinadoDigital = true;
-                        mudouEstaEmpresa = true;
-                    }
-                    if (checkPrin.dataMaisRecente && dataAssinaturaEncontrada !== checkPrin.dataMaisRecente) {
-                        dataAssinaturaEncontrada = checkPrin.dataMaisRecente;
-                    }
-                }
-            }
-
-            // 2. Verifica Anexo TCN
-            if (docTCN?.idAssinador) {
-                const assinaturasTCN = await consultarAssinaturasDocumento(docTCN.idAssinador);
-                const checkTCN = verificarAssinaturaEmpresa(assinaturasTCN, emp);
-
-                if (checkTCN.assinou) {
-                    if (!emp.assinaturaTCN) {
-                        emp.assinaturaTCN = true;
-                        emp.assinadorDocs.anexoTCN.assinadoDigital = true;
-                        mudouEstaEmpresa = true;
-                    }
-                    if (!dataAssinaturaEncontrada && checkTCN.dataMaisRecente) {
-                        dataAssinaturaEncontrada = checkTCN.dataMaisRecente;
-                    }
-                }
-            }
-
-            // 3. Move o card conforme o estado real dos dois arquivos
-            const temDoisArquivos = !!(docPrincipal?.idAssinador && docTCN?.idAssinador);
-            const assinouOsDois = temDoisArquivos && !!emp.assinaturaAjuste && !!emp.assinaturaTCN;
-            const assinouPeloMenosUm = !!emp.assinaturaAjuste || !!emp.assinaturaTCN;
-
-            const statusAnterior = emp.status || "Pendente";
-            let novoStatus = statusAnterior;
-
-            if (assinouOsDois) {
-                novoStatus = "Assinada";
-            } else if (assinouPeloMenosUm) {
-                // Assinou só um dos dois -> garante que fique em Convocada
-                novoStatus = "Convocada";
-            }
-
-            if (novoStatus !== statusAnterior) {
-                emp.status = novoStatus;
-                mudouEstaEmpresa = true;
-            }
-
-            if (assinouPeloMenosUm && dataAssinaturaEncontrada && emp.dataAssinatura !== dataAssinaturaEncontrada) {
-                emp.dataAssinatura = dataAssinaturaEncontrada;
-                mudouEstaEmpresa = true;
-            }
-
-            if (mudouEstaEmpresa) {
-                houveAlteracao = true;
-                totalAtualizados++;
-            }
-        }
-
-        if (houveAlteracao) {
+        if (resultado.houveAlteracao) {
             await salvarDados();
             renderizarCards();
             if (typeof Swal !== "undefined") {
@@ -334,7 +171,7 @@ async function sincronizarStatusAssinaturas(silencioso = true) {
                     showConfirmButton: false,
                     timer: 3500,
                     icon: "success",
-                    title: `${totalAtualizados} empresa(s) atualizada(s) pelo Assinador!`
+                    title: `${resultado.totalAtualizados} empresa(s) atualizada(s) pelo Assinador!`
                 });
             }
         } else if (!silencioso && typeof Swal !== "undefined") {

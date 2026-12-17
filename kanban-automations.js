@@ -39,7 +39,7 @@ const AutomationEngine = {
     return `${yyyy}-${mm}-${dd}`;
   },
 
-getDaysDiffFromToday(dateStr) {
+  getDaysDiffFromToday(dateStr) {
     if (!dateStr) return null;
     const cleanDate = String(dateStr).trim().slice(0, 10);
     const parts = cleanDate.split("-").map(Number);
@@ -201,6 +201,14 @@ getDaysDiffFromToday(dateStr) {
             toastMessages.push(`<strong>${proc.processNumber || processId}</strong>: ${rule.actionMessage || rule.name}`);
           }
         }
+
+        if (rule.condition === "allSubSigned") {
+          const subObj = subKanbanAll[processId];
+          if (subObj && typeof subObj === "object") {
+            const ativas = Object.values(subObj).filter(e => e && typeof e === "object" && e.status !== "NaoAssinara");
+            conditionMet = ativas.length > 0 && ativas.every(e => e.status === "Assinada");
+          }
+        }
       }
     }
 
@@ -221,7 +229,7 @@ getDaysDiffFromToday(dateStr) {
       });
     }
 
-      return { movedAny, visualAlerts, sortRules, hideEmptyBoards };
+    return { movedAny, visualAlerts, sortRules, hideEmptyBoards };
   },
 
 
@@ -345,12 +353,17 @@ getDaysDiffFromToday(dateStr) {
     document.getElementById("groupSortCriteria").classList.toggle("d-none", action !== "sortBoard");
 
     // Se ação for ordenar, força gatilho onCheck e condição always
-   if (action === "sortBoard" || action === "hideWhenEmpty") {
+    if (action === "sortBoard" || action === "hideWhenEmpty") {
       document.getElementById("ruleTrigger").value = "onCheck";
       document.getElementById("ruleCondition").value = "always";
       document.getElementById("groupCondition").classList.add("d-none");
       document.getElementById("groupConditionValue").classList.add("d-none");
     }
+
+    document.getElementById("groupConditionValue").classList.toggle(
+      "d-none",
+      trigger === "onMove" || condition === "isOverdue" || condition === "always" || condition === "allSubSigned"
+    );
   },
 
   renderRulesList() {
@@ -384,8 +397,9 @@ getDaysDiffFromToday(dateStr) {
   },
 
   describeRule(r) {
+    
     const boardTxt = r.sourceBoard === "*" ? "qualquer coluna" : `coluna <b>${r.sourceBoard}</b>`;
-
+    allSubSigned: "todas as empresas assinarem"
     if (r.action === "sortBoard") {
       const map = { az: "A → Z", za: "Z → A", dueDate: "Data de Vencimento", stagnant: "Mais tempo parado" };
       return `Na ${boardTxt}, ordenar cards por <b>${map[r.sortCriteria] || r.sortCriteria}</b>.`;
@@ -475,5 +489,5 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.getElementById("openAutomationsBtn")?.addEventListener("click", () => {
-    AutomationEngine.openManagerModal();
-  });
+  AutomationEngine.openManagerModal();
+});

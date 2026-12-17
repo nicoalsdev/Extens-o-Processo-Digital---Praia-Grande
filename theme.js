@@ -79,6 +79,22 @@ function applyGlobalTheme(config, isInitialLoad = false) {
 
             .text-info-emphasis { color: #ddd !important; }
             .text-dark, .text-black, h1, h4, h5, h6, .modal-title, .h4 { color: #ffffff !important; }
+            .btn-outline-dark {
+                --bs-btn-color: #ffffff;
+                --bs-btn-border-color: #ffffff;
+                --bs-btn-hover-color: #121212;
+                --bs-btn-hover-bg: #ffffff;
+                --bs-btn-hover-border-color: #ffffff;
+                --bs-btn-active-color: #121212;
+                --bs-btn-active-bg: #ffffff;
+                --bs-btn-active-border-color: #ffffff;
+                color: #ffffff !important;
+                border-color: #ffffff !important;
+            }
+            .btn-outline-dark:hover {
+                color: #121212 !important;
+                background-color: #ffffff !important;
+            }
             .text-muted, .small { color: #ccc !important; }
             .modal-content { background-color: ${theme.card} !important; border: 1px solid #666 !important; }
             .form-control, .form-select, textarea { background-color: ${theme.input} !important; color: #fff !important; border: 1px solid #666 !important; }
@@ -714,16 +730,16 @@ body #customContextMenu .dropdown-item:hover {
 .event-chip.cat-licenca_premio { background-color: #aa246e !important; color: #fff !important; }
 .event-chip.cat-outras_licencas { background-color: #b0fb00 !important; color: #000 !important; text-shadow: none !important; }
 .event-chip.cat-ferias { background-color: #b86032 !important; color: #fff !important; }
-      `;
+        `;
 
     // No trecho do ext-dark-theme-global, também anexe em (document.head || document.documentElement)
-    const oldStyle = document.getElementById('ext-dark-theme-global');
-    if (oldStyle) oldStyle.remove();
+        const oldStyle = document.getElementById('ext-dark-theme-global');
+        if (oldStyle) oldStyle.remove();
 
-    if (isDark && window.location.href.startsWith('https://processodigital.praiagrande.sp.gov.br/')) {
-        const style = document.createElement('style');
-        style.id = 'ext-dark-theme-global';
-        style.innerHTML = `
+        if (isDark && window.location.href.startsWith('https://processodigital.praiagrande.sp.gov.br/')) {
+            const style = document.createElement('style');
+            style.id = 'ext-dark-theme-global';
+            style.innerHTML = `
 /* ===============================
    FORÇA REMOÇÃO DE FUNDO CLARO
 =============================== */
@@ -1012,6 +1028,7 @@ span:not([class*="tag"]):not([class*="tags"]):not([class*="badge"]) {
         color: #fff !important;
     }
 
+
     a:not([class*="pd-inbox-item"]):hover {
         color: #ffb733 !important;
     }
@@ -1140,11 +1157,11 @@ span:not([class*="tag"]):not([class*="tags"]):not([class*="badge"]) {
             background-color: #1e1e1e !important;
             }
 
-      
+
 
 
 /* Ajustes para Modo Escuro */
-            ${isDark ? `
+                ${isDark ? `
 
 
 
@@ -1346,26 +1363,26 @@ div .form-control[readonly] {
 
 
 
-                ` : ''}
-           `;
-        (document.head || document.documentElement).appendChild(style);
-    }
-}
+                    ` : ''}
+                `;
+                (document.head || document.documentElement).appendChild(style);
+            }
+        }
 
-    function createThemeControls() {
-        const path = window.location.pathname;
-        const deveMostrarBotao = PAGINAS_COM_BOTAO.some(pg => path.includes(pg));
-        if (!deveMostrarBotao || document.getElementById('theme-float-btn')) return;
+        function createThemeControls() {
+            const path = window.location.pathname;
+            const deveMostrarBotao = PAGINAS_COM_BOTAO.some(pg => path.includes(pg));
+            if (!deveMostrarBotao || document.getElementById('theme-float-btn')) return;
 
-        const isKanban = path.includes('kanban.html');
-        const btn = document.createElement('button');
-        btn.id = 'theme-float-btn';
-        btn.innerHTML = '🎨';
-        document.body.appendChild(btn);
+            const isKanban = path.includes('kanban.html');
+            const btn = document.createElement('button');
+            btn.id = 'theme-float-btn';
+            btn.innerHTML = '🎨';
+            document.body.appendChild(btn);
 
-        const panel = document.createElement('div');
-        panel.id = 'theme-panel';
-        panel.innerHTML = `
+            const panel = document.createElement('div');
+            panel.id = 'theme-panel';
+            panel.innerHTML = `
         <div class="panel-header">Personalização</div>
 
         <div id="kanban-controls" style="display: ${isKanban ? 'block' : 'none'}">
@@ -1374,28 +1391,28 @@ div .form-control[readonly] {
             <label style="display:block; font-size:11px; margin-bottom:5px; opacity:0.6;">COR DO BOARD</label>
             <input type="color" id="theme-board-color" class="form-control" style="height:38px; width:100%; border-radius:8px; margin-bottom:12px" value='#e7e7e7'>
         </div>
-        `;
-        document.body.appendChild(panel);
+            `;
+            document.body.appendChild(panel);
 
-        btn.onclick = (e) => {
-            e.stopPropagation();
-            panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
-        };
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+            };
 
     // Salva automaticamente ao mudar qualquer valor
-        const saveTheme = () => {
-            const config = {
-                isDark: document.getElementById('theme-dark-switch').checked,
-                page: isKanban ? document.getElementById('theme-page-color').value : undefined,
-                board: isKanban ? document.getElementById('theme-board-color').value : undefined
+            const saveTheme = () => {
+                const config = {
+                    isDark: document.getElementById('theme-dark-switch').checked,
+                    page: isKanban ? document.getElementById('theme-page-color').value : undefined,
+                    board: isKanban ? document.getElementById('theme-board-color').value : undefined
+                };
+                chrome.storage.local.set({ customTheme: config });
             };
-            chrome.storage.local.set({ customTheme: config });
-        };
 
-        chrome.storage.local.get(['customTheme'], (res) => {
-            const config = res.customTheme || {};
-            const darkSwitch = document.getElementById('theme-dark-switch');
-            
+            chrome.storage.local.get(['customTheme'], (res) => {
+                const config = res.customTheme || {};
+                const darkSwitch = document.getElementById('theme-dark-switch');
+
          const darkModeToggle = document.getElementById('gridCheck'); // Ou o ID que você usa
          if (darkModeToggle) {
             darkModeToggle.checked = statusDoTema; 
@@ -1415,43 +1432,43 @@ div .form-control[readonly] {
     });
 
     // Fecha o painel se clicar fora
-        document.addEventListener('click', (e) => {
-            if (!panel.contains(e.target) && e.target !== btn) panel.style.display = 'none';
-        });
-    }
+            document.addEventListener('click', (e) => {
+                if (!panel.contains(e.target) && e.target !== btn) panel.style.display = 'none';
+            });
+        }
 
 // --- theme.js (Ajuste Final) ---
 
 // Função unificada para aplicar o tema baseada no objeto de config
-function refreshTheme() {
-    chrome.storage.local.get(['userSettings', 'customTheme'], (data) => {
-        const isDark = data.customTheme?.isDark || data.userSettings?.darkMode || false;
+        function refreshTheme() {
+            chrome.storage.local.get(['userSettings', 'customTheme'], (data) => {
+                const isDark = data.customTheme?.isDark || data.userSettings?.darkMode || false;
         // Só reaplica se o estado real divergir do cache ou para garantir os estilos completos
-        applyGlobalTheme({ isDark: isDark }, true);
-    });
-}
+                applyGlobalTheme({ isDark: isDark }, true);
+            });
+        }
 // Executa imediatamente sem esperar DOMContentLoaded
-refreshTheme();
+        refreshTheme();
 
 // Escuta mensagens para trocar o tema em tempo real
-chrome.runtime.onMessage.addListener((request) => {
-    if (request.action === 'toggleTheme') {
+        chrome.runtime.onMessage.addListener((request) => {
+            if (request.action === 'toggleTheme') {
         applyGlobalTheme({ isDark: request.darkMode }, false); // false = mantém transição suave no clique
     }
 });
 
 
 // Inicialização corrigida
-    function init() {
+        function init() {
     refreshTheme(); // Carrega o estado atual ao abrir a página
     //createThemeControls();
     
-  
-chrome.storage.onChanged.addListener((changes) => {
-    if (changes.customTheme || changes.userSettings) {
-        refreshTheme();
-    }
-});
+
+    chrome.storage.onChanged.addListener((changes) => {
+        if (changes.customTheme || changes.userSettings) {
+            refreshTheme();
+        }
+    });
 }
 
 if (document.readyState === 'loading') {

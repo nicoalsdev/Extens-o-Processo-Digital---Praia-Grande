@@ -1921,7 +1921,43 @@ async function verificarTramitesProcessos(forcarAtualizacao = false) {
 }
 
 
+let syncAssinadorEmAndamento = false;
+let ultimoSyncAssinador = 0;
+const SYNC_ASSINADOR_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutos
 
+async function sincronizarAssinadoresNoKanban(forcar = false) {
+    if (typeof AssinadorSync === "undefined") return;
+    if (syncAssinadorEmAndamento) return;
+
+    const agora = Date.now();
+    if (!forcar && (agora - ultimoSyncAssinador) < SYNC_ASSINADOR_COOLDOWN_MS) return;
+
+    syncAssinadorEmAndamento = true;
+    ultimoSyncAssinador = agora;
+
+    try {
+        const { mudouAlgum, detalhes } = await AssinadorSync.syncTodosProcessosKanban();
+        if (mudouAlgum) {
+            const resumo = detalhes
+                .map(d => `Processo ${d.processId}: ${d.totalAtualizados} atualizada(s)${d.todasAssinadas ? " (100% assinado!)" : ""}`)
+                .join("<br>");
+
+            if (typeof Swal !== "undefined") {
+                Swal.fire({
+                    toast: true,
+                    position: "bottom-end",
+                    icon: "success",
+                    title: "Assinador Digital atualizado!",
+                    html: `<div class="small text-start">${resumo}</div>`,
+                    showConfirmButton: false,
+                    timer: 5000
+                });
+            }
+        }
+    } finally {
+        syncAssinadorEmAndamento = false;
+    }
+}
 
 async function init() {
   const data = await getStorageData();
@@ -2034,6 +2070,7 @@ if (typeof AutomationEngine !== "undefined" && automationResult.hideEmptyBoards?
 
 computeLoadForecast();
 verificarTramitesProcessos();
+sincronizarAssinadoresNoKanban();
 enableAutoRefresh();
 
 }

@@ -148,7 +148,19 @@
                             </div>
                         </div>
                     </div>
-
+                    <div class="row mb-2">
+                        <div class="col-12">
+                            <label class="form-label fw-bold mb-1">Secretarias (CC)</label>
+                            <div class="d-flex flex-wrap gap-1" id="lista_botoes_cc"></div>
+                        </div>
+                    </div>
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <label for="emails_copia" class="form-label">E-mails em Cópia (CC)</label>
+                            <input type="text" class="form-control" id="emails_copia" placeholder="email1@exemplo.com, email2@exemplo.com">
+                            <small class="text-muted">Separados por vírgula</small>
+                        </div>
+                    </div>
                     <div class="d-flex gap-2 flex-wrap">
                         <button type="button" id="GerarMail" class="btn btn-primary btn-lg">📧 Gerar E-mail</button>
                         <button type="button" id="btnGerarCopiarProximo" class="btn btn-success btn-lg hidden">📧➡️ Gerar, Copiar Formatado e Próximo</button>
@@ -174,6 +186,8 @@
     </div>
 
     <!-- Scripts: Bridge primeiro, depois extrator, depois lógica da página -->
+
+    <script src="../../cc_secretarias.js"></script>
     <script src="../../js/pdf.min.js"></script>
     <script src="../../convocacao-bridge.js"></script>
     <script src="../../tcn_extractor.js"></script>
