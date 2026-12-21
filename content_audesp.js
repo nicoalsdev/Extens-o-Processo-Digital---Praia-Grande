@@ -576,7 +576,7 @@ const EMPENHO_IMPORT_CONFIG = {
             fonte: '#fonteRecursos'
         },
         addButton: '#btnTermoFinanceiroNotaEmpenho',
-        formatarNumero: (numero, ano) => numero && ano ? `${numero}/${ano}` : numero
+        formatarNumero: (numero) => numero
     }
 };
 
