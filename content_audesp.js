@@ -867,6 +867,13 @@ function criarPainelControleEmpenhos(container) {
     `;
 
     container.appendChild(painel);
+
+    // Remove o destaque vermelho assim que o usuário começar a corrigir o campo.
+    painel.querySelectorAll('#mgc-revisao-empenho input, #mgc-revisao-empenho select').forEach(campo => {
+        campo.addEventListener('input', () => campo.classList.remove('is-invalid'));
+        campo.addEventListener('change', () => campo.classList.remove('is-invalid'));
+    });
+
     painel.querySelector('#mgc-importacao-continuar').addEventListener('click', continuarImportacaoEmpenhos);
     painel.querySelector('#mgc-importacao-proximo').addEventListener('click', avancarImportacaoEmpenhosManual);
     painel.querySelector('#mgc-importacao-cancelar').addEventListener('click', cancelarImportacaoEmpenhos);
@@ -893,6 +900,25 @@ function aplicarCamposRevisaoEmpenho() {
     if (estado.elementos) preencherFormularioEmpenho(estado.atual, estado.config, estado.elementos);
 }
 
+function destacarCamposComErroEmpenho(erros = []) {
+    const painel = estadoImportacaoEmpenhos?.painel;
+    if (!painel) return;
+
+    const campos = {
+        'Número do empenho': '#mgc-revisao-numero',
+        'Data (formato DD/MM/AAAA)': '#mgc-revisao-data',
+        'Valor': '#mgc-revisao-valor',
+        'Fonte de recursos': '#mgc-revisao-fonte'
+    };
+
+    // Limpa os destaques anteriores antes de marcar os erros desta validação.
+    Object.values(campos).forEach(seletor => painel.querySelector(seletor)?.classList.remove('is-invalid'));
+    erros.forEach(erro => {
+        const seletor = campos[erro];
+        if (seletor) painel.querySelector(seletor)?.classList.add('is-invalid');
+    });
+}
+
 function atualizarPainelImportacao(status, mensagem = '') {
     const estado = estadoImportacaoEmpenhos;
     if (!estado?.painel) return;
@@ -913,6 +939,7 @@ function atualizarPainelImportacao(status, mensagem = '') {
 
 function pausarImportacaoEmpenhos(erros) {
     const estado = estadoImportacaoEmpenhos;
+    destacarCamposComErroEmpenho(erros);
     estado.pausado = true;
     estado.executando = false;
     atualizarPainelImportacao('Pausado', `Revise os campos na página da AUDESP: ${erros.join(', ')}. Depois escolha Continuar ou Próximo.`);

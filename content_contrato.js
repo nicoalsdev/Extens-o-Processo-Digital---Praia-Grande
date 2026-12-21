@@ -225,6 +225,14 @@ window.secretarias = [
         id_gestor_orgao: "259"
     },
     {
+        nome: "CRISTIANO DE MOLA",
+        cargo: "SECRETARIO MUNICIPAL DE FINANCAS",
+        email: "cristianomola@praiagrande.sp.gov.br",
+        codigo_orgao: "7 2 0",
+        orgao: "GABINETE E DEPENDENCIAS",
+        id_gestor_orgao: "121"
+    },
+    {
         nome: "GISELE DOMINGUES",
         cargo: "SECRETÁRIA MUNICIPAL DE ASSISTENCIA SOCIAL",
         email: "seasgabinete@praiagrande.sp.gov.br",
