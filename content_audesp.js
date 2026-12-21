@@ -627,19 +627,61 @@ function converterFonteEmpenho(textoFonte, textoCompleto = '') {
     return codigoDireto ? codigoDireto[1] : '';
 }
 
-function extrairValorEmpenho(texto) {
-    const padraoMoeda = /\b\d{1,3}(?:\.\d{3})*,\d{2}\b|\b\d+,\d{2}\b/g;
+function normalizarDataOcr(texto) {
+    let bruto = String(texto || '')
+        .replace(/[’'`]/g, '')
+        .replace(/[OoQ]/g, '0')
+        .replace(/[Il|]/g, '1')
+        .replace(/[.:]/g, '/');
 
-    // O valor "Esta Nota" fica normalmente no bloco de saldo da dotação.
-    const bloco = texto.match(/Saldo\s+da\s+Dotac[aã]o([\s\S]{0,250})/i);
-    if (bloco) {
-        const valores = bloco[1].match(padraoMoeda) || [];
-        if (valores.length >= 3) return valores[2];
+    // Alguns OCRs confundem o 7 em datas como 07/12/2026 (ex.: 0?/12/2026).
+    bruto = bruto.replace(/\b0[?T_\/]/g, '07/').replace(/\/{2,}/g, '/');
+    const match = bruto.match(/(\d{1,2})\s*[/]\s*(\d{1,2})\s*[/]\s*(\d{4})/);
+    if (!match) return '';
+
+    let [, dia, mes, ano] = match;
+    if (dia.length === 1) dia = dia.padStart(2, '0');
+    if (mes.length === 1) mes = mes.padStart(2, '0');
+
+    const d = Number(dia), m = Number(mes), a = Number(ano);
+    const data = new Date(a, m - 1, d);
+    if (data.getFullYear() !== a || data.getMonth() !== m - 1 || data.getDate() !== d) return '';
+    return `${dia}/${mes}/${ano}`;
+}
+
+function extrairDataEmpenho(texto) {
+    // Procura primeiro na região textual do cabeçalho, onde fica a coluna Data.
+    const cabecalho = String(texto || '').match(/Data([\s\S]{0,220}?)(?:Processo|Empenho)/i);
+    const dataCabecalho = cabecalho && normalizarDataOcr(cabecalho[1]);
+    if (dataCabecalho) return dataCabecalho;
+
+    const datas = String(texto || '').match(/[0-9OoQ?IlT_]{1,2}\s*[/’'`.:]\s*[0-9OoQIl]{1,2}\s*[/’'`.:]\s*20[0-9OoQIl]{2}/g) || [];
+    for (const candidata of datas) {
+        const data = normalizarDataOcr(candidata);
+        if (data) return data;
+    }
+    return '';
+}
+
+function extrairValorEmpenho(texto) {
+    // O valor correto é o segundo valor do intervalo entre Saldo Anterior e
+    // Saldo da Dotação: saldo anterior -> Esta Nota -> saldo final.
+    // A regex aceita caracteres confundidos pelo OCR para que o item seja
+    // apresentado para correção, em vez de escolher outro valor da página.
+    const intervalo = String(texto || '').match(/Saldo\s+Anterior([\s\S]{0,260}?)Saldo\s+da\s+\w{3,15}/i);
+    const padraoValor = /\b\d[\d.]*,\s*[A-Z0-9?'’]{2}\b/gi;
+    if (intervalo) {
+        const valores = intervalo[1].match(padraoValor) || [];
+        if (valores.length >= 2) return valores[1].replace(/\s+/g, '');
     }
 
-    // Compatibilidade com PDFs em que o PDF.js não preserva o bloco/ordem.
-    const valoresGerais = texto.match(padraoMoeda) || [];
-    return valoresGerais.length >= 3 ? valoresGerais[2] : '';
+    // Fallback pelo rótulo, inclusive quando o OCR lê "Esta" como "Bata".
+    const rotulo = String(texto || '').match(/(?:Esta|Ista|Bata|Bst[aâ])\s+Nota([\s\S]{0,100})/i);
+    if (rotulo) {
+        const valor = rotulo[1].match(padraoValor);
+        if (valor) return valor[0].replace(/\s+/g, '');
+    }
+    return '';
 }
 
 function extrairDadosEmpenhoUnificado(textoPagina, numeroPagina) {
@@ -650,7 +692,9 @@ function extrairDadosEmpenhoUnificado(textoPagina, numeroPagina) {
         /\b(\d{2}\/\d{2}\/(\d{4}))\s+[A-Z]?\d{4,6}-(\d{4})\s+(\d{1,8})\b/i
     );
 
-    const dataMatch = principal || texto.match(/\b(\d{2}\/\d{2}\/(\d{4}))\b/);
+    const dataExtraida = extrairDataEmpenho(texto);
+    const dataPartes = dataExtraida.match(/^(\d{2}\/\d{2}\/(\d{4}))$/);
+    const dataMatch = dataPartes;
     const processoNumero = texto.match(/\b[A-Z]?(\d{4,6})-(\d{4})\s+(\d{1,8})\b/i);
     const numero = principal?.[4] || processoNumero?.[3] || '';
 
@@ -795,14 +839,29 @@ function criarPainelControleEmpenhos(container) {
     painel.style.cssText = 'display:none; border-left:4px solid #0d6efd !important;';
     painel.innerHTML = `
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-            <strong id="mgc-importacao-titulo">Importação de empenhos</strong>
+            <strong id="mgc-importacao-titulo">Conferência da nota de empenho</strong>
             <span id="mgc-importacao-status" class="badge bg-warning text-dark">Aguardando</span>
         </div>
         <div id="mgc-importacao-progresso" class="small text-muted mb-2"></div>
         <div id="mgc-importacao-mensagem" class="small mb-3"></div>
+        <div id="mgc-revisao-empenho" class="row g-2 mb-3">
+            <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mgc-revisao-numero">Número</label><input id="mgc-revisao-numero" class="form-control form-control-sm" inputmode="numeric"></div>
+            <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mgc-revisao-data">Data</label><input id="mgc-revisao-data" class="form-control form-control-sm" placeholder="DD/MM/AAAA" inputmode="numeric"></div>
+            <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mgc-revisao-valor">Valor — Esta Nota</label><input id="mgc-revisao-valor" class="form-control form-control-sm" placeholder="0,00" inputmode="decimal"></div>
+            <div class="col-6 col-md-3"><label class="form-label small mb-1" for="mgc-revisao-fonte">Fonte</label>
+                <select id="mgc-revisao-fonte" class="form-select form-select-sm">
+                    <option value="">Selecione</option>
+                    <option value="1">1 — Tesouro</option><option value="2">2 — Transferências estaduais</option>
+                    <option value="3">3 — Fundos especiais</option><option value="4">4 — Administração indireta</option>
+                    <option value="5">5 — Transferências federais</option><option value="6">6 — Outras fontes</option>
+                    <option value="7">7 — Operações de crédito</option><option value="8">8 — Emendas parlamentares</option>
+                </select>
+            </div>
+        </div>
+        <div class="small text-muted mb-2">Confira ou corrija os campos acima. <b>Próximo</b> cadastra somente esta nota e abre a seguinte para conferência. <b>Continuar</b> cadastra esta e as demais automaticamente.</div>
         <div class="d-flex flex-wrap gap-2">
             <button type="button" id="mgc-importacao-continuar" class="btn btn-sm btn-success">▶ Continuar</button>
-            <button type="button" id="mgc-importacao-proximo" class="btn btn-sm btn-primary">Próximo</button>
+            <button type="button" id="mgc-importacao-proximo" class="btn btn-sm btn-primary">Adicionar e revisar próximo</button>
             <button type="button" id="mgc-importacao-cancelar" class="btn btn-sm btn-outline-danger">Cancelar</button>
         </div>
     `;
@@ -812,6 +871,26 @@ function criarPainelControleEmpenhos(container) {
     painel.querySelector('#mgc-importacao-proximo').addEventListener('click', avancarImportacaoEmpenhosManual);
     painel.querySelector('#mgc-importacao-cancelar').addEventListener('click', cancelarImportacaoEmpenhos);
     return painel;
+}
+
+function preencherCamposRevisaoEmpenho(emp) {
+    const painel = estadoImportacaoEmpenhos?.painel;
+    if (!painel || !emp) return;
+    painel.querySelector('#mgc-revisao-numero').value = emp.numero || '';
+    painel.querySelector('#mgc-revisao-data').value = emp.data || '';
+    painel.querySelector('#mgc-revisao-valor').value = emp.valor || '';
+    painel.querySelector('#mgc-revisao-fonte').value = emp.fonte || '';
+}
+
+function aplicarCamposRevisaoEmpenho() {
+    const estado = estadoImportacaoEmpenhos;
+    if (!estado?.atual || !estado.painel) return;
+    const painel = estado.painel;
+    estado.atual.numero = painel.querySelector('#mgc-revisao-numero').value.trim();
+    estado.atual.data = painel.querySelector('#mgc-revisao-data').value.trim();
+    estado.atual.valor = painel.querySelector('#mgc-revisao-valor').value.trim();
+    estado.atual.fonte = painel.querySelector('#mgc-revisao-fonte').value;
+    if (estado.elementos) preencherFormularioEmpenho(estado.atual, estado.config, estado.elementos);
 }
 
 function atualizarPainelImportacao(status, mensagem = '') {
@@ -857,6 +936,7 @@ async function carregarEmpenhoAtual() {
     estado.atual = estado.lista[estado.indice];
     estado.elementos = elementos;
     preencherFormularioEmpenho(estado.atual, config, elementos);
+    preencherCamposRevisaoEmpenho(estado.atual);
     estado.formularioCarregado = true;
 
     const erros = validarEmpenhoAtual(elementos);
@@ -890,6 +970,7 @@ async function executarImportacaoEmpenhos(modo) {
 
     estado.executando = true;
     estado.pausado = false;
+    aplicarCamposRevisaoEmpenho();
     atualizarPainelImportacao('Processando', 'Adicionando empenhos à AUDESP...');
 
     // "continuar" roda até o fim ou até a próxima inconsistência.
@@ -979,8 +1060,13 @@ async function iniciarImportacaoEmpenhos(file, config, container) {
             finalizado: false
         };
 
-        atualizarPainelImportacao('Preparando', `${lista.length} empenho(s) identificado(s). Iniciando validação...`);
-        await executarImportacaoEmpenhos('automatico');
+        atualizarPainelImportacao('Preparando', `${lista.length} empenho(s) identificado(s). Confira a primeira nota antes de cadastrar.`);
+        const pronto = await carregarEmpenhoAtual();
+        if (pronto) {
+            estadoImportacaoEmpenhos.pausado = true;
+            estadoImportacaoEmpenhos.executando = false;
+            atualizarPainelImportacao('Conferir dados', 'A primeira nota está carregada. Corrija os campos acima se necessário e escolha Continuar ou Adicionar e revisar próximo.');
+        }
     } catch (erro) {
         console.error('[Empenhos] Erro ao importar PDF:', erro);
         atualizarPainelImportacao('Erro', `Não foi possível processar o PDF: ${erro.message || erro}`);
