@@ -51,64 +51,74 @@ const TCNExtractor = (function () {
 
     function corrigirEspacosIndevidos(texto) {
         return texto
-            .replace(/\s+/g, " ")
-            .replace(/\b([dDnN])\s+([eEoOaAsS])\b/g, "$1$2")
-            .replace(/\b([eE])\s+([mM])\b/g, "$1$2")
-            .replace(/\b([aAoO])\s+([sS])\b/g, "$1$2")
-            .replace(/\b([bcdfghjklmnpqrstvwxyzçBCDFGHJKLMNPQRSTVWXYZÇ])\s+([a-záéíóúâêôãõç]{2,})\b/g, "$1$2")
-            .replace(/\bn\s+([º°])/gi, "n$1")
-            .trim();
+        .replace(/\s+/g, " ")
+        .replace(/\b([dDnN])\s+([eEoOaAsS])\b/g, "$1$2")
+        .replace(/\b([eE])\s+([mM])\b/g, "$1$2")
+        .replace(/\b([aAoO])\s+([sS])\b/g, "$1$2")
+        .replace(/\b([bcdfghjklmnpqrstvwxyzçBCDFGHJKLMNPQRSTVWXYZÇ])\s+([a-záéíóúâêôãõç]{2,})\b/g, "$1$2")
+        .replace(/\bn\s+([º°])/gi, "n$1")
+        .trim();
     }
 
     function parsearTextoTCN(texto) {
-    const resultado = {
-        objeto: "",
-        modalidade: "",
-        processo: "",
-        representante1: "",
-        representante2: ""
-    };
+        const resultado = {
+            objeto: "",
+            modalidade: "",
+            processo: "",
+            representante1: "",
+            representante2: ""
+        };
 
     // 1. Objeto e Modalidade
-    const matchParagrafo = texto.match(/OBJETO:\s*(.*?)(?=\s*Pelo presente TERMO)/i);
-    if (matchParagrafo) {
-        const textoObjetoCompleto = matchParagrafo[1].trim();
+        const matchParagrafo = texto.match(/OBJETO:\s*(.*?)(?=\s*Pelo presente TERMO)/i);
+        if (matchParagrafo) {
+            const textoObjetoCompleto = matchParagrafo[1].trim();
         const partes = textoObjetoCompleto.split(/,?\s*oriundo de procedimento licitat[óo]rio,?\s*na modalidade\s*/i);
 
-        if (partes.length >= 2) {
-            resultado.objeto = partes[0].trim();
-            resultado.modalidade = partes[1]
+            if (partes.length >= 2) {
+                resultado.objeto = partes[0].trim();
+                resultado.modalidade = partes[1]
                 .split(/,?\s*Processo\s+Administrativo/i)[0]
                 .replace(/\.$/, "")
                 .trim();
-        } else {
-            resultado.objeto = textoObjetoCompleto;
+            } else {
+                resultado.objeto = textoObjetoCompleto;
+            }
         }
-    }
 
     // 2. Número do Processo (aceita ponto de milhar como "30.388/2026" ou "30388/2026")
-    const matchProcesso =
+        const matchProcesso =
         texto.match(/Processo\s+(?:Administrativo\s+)?n[º°o.]*\s*([\d.]+\/\d{4})/i) ||
         texto.match(/PROCESSO\s*N[º°o.]*\s*:?\s*([\d.]+\/\d{4})/i);
 
-    if (matchProcesso) {
+        if (matchProcesso) {
         // Remove pontos de milhar para manter o padrão limpo (ex: 30388/2026) — se preferir manter o ponto, remova o .replace(/\./g, "")
-        resultado.processo = matchProcesso[1].replace(/\./g, "").trim();
-    }
+            resultado.processo = matchProcesso[1].replace(/\./g, "").trim();
+        }
 
     // 3. Responsável(is) pela Contratada ("Pela contratada: Nome: ... Cargo: ...")
-    const blocoContratada = texto.match(/Pela\s+contratad[ao]\s*:?\s*(.*?)(?:DEMAIS\s+RESPONS[ÁA]VEIS|ADVOGADO|FACULTATIVO|Praia\s+Grande|$)/i);
-    if (blocoContratada) {
-        const nomes = [...blocoContratada[1].matchAll(/Nome\s*:?\s*([A-ZÀ-Úa-zà-ú\s.'-]+?)(?=\s*(?:Cargo|CPF|RG|E-mail|Assinatura|$))/gi)]
+        const matchesContratada = [
+            ...texto.matchAll(/Pel[ao]\s+contratad[ao]\s*:?\s*([\s\S]*?)(?=DEMAIS\s+RESPONS[ÁA]VEIS|ADVOGADO|FACULTATIVO|Praia\s+Grande|$)/gi)
+        ];
+
+        const blocoContratada = matchesContratada.length
+        ? matchesContratada[matchesContratada.length - 1]
+        : null;
+
+        if (blocoContratada) {
+    // Se dentro do bloco ainda houver "Pela contratante" antes ou depois, isola apenas a parte da contratada
+            const trecho = blocoContratada[1].split(/Pel[ao]\s+contratante/i)[0];
+
+            const nomes = [...trecho.matchAll(/Nome\s*:?\s*([A-ZÀ-Úa-zà-ú\s.'-]+?)(?=\s*(?:Cargo|CPF|RG|E-mail|Assinatura|$))/gi)]
             .map(m => m[1].trim())
             .filter(n => n.length > 2);
 
-        if (nomes[0]) resultado.representante1 = nomes[0];
-        if (nomes[1]) resultado.representante2 = nomes[1];
-    }
+            if (nomes[0]) resultado.representante1 = nomes[0];
+            if (nomes[1]) resultado.representante2 = nomes[1];
+        }
 
-    return resultado;
-}
+        return resultado;
+    }
 
     async function extrairDeUrlOuId(urlOuId) {
         if (typeof pdfjsLib === "undefined") {
@@ -117,8 +127,11 @@ const TCNExtractor = (function () {
         configurarWorker();
         const id = extrairIdAssinador(urlOuId);
         if (!id) return null;
+        console.log("[TCN DEBUG] urlOuId recebido:", urlOuId);
+        console.log("[TCN DEBUG] id extraído:", id);
 
         const pdfUrl = `https://assinadordigitalexterno.praiagrande.sp.gov.br/impressao/${id}`;
+        console.log("[TCN DEBUG] pdfUrl que será baixada:", pdfUrl);
         const response = await fetch(pdfUrl, { method: "GET", credentials: "include" });
         if (!response.ok) throw new Error(`Falha ao baixar PDF TCN (${response.status})`);
 

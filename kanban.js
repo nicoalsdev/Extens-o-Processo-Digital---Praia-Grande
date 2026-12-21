@@ -1434,14 +1434,14 @@ function getTwoBusinessDaysAhead() {
 
               const empresasObj = subKanbanData[processId] || {};
               const empresasList = Object.entries(empresasObj)
-                .filter(([, emp]) => emp && typeof emp === "object")
-                .map(([key, emp]) => ({
-                  id: emp.id || key,
-                  ata: emp.ata || "",
-                  nome: emp.nomeAbreviado || emp.nomeCompleto || emp.razaoSocial || "Empresa sem nome",
-                  status: emp.status || "Pendente"
-                }))
-                .sort((a, b) => String(a.ata).localeCompare(String(b.ata), undefined, { numeric: true, sensitivity: "base" }));
+              .filter(([, emp]) => emp && typeof emp === "object")
+              .map(([key, emp]) => ({
+                id: key, // 👈 usa a chave real salva no storage (evita colisão/undefined)
+                ata: emp.ata || "",
+                nome: emp.nomeAbreviado || emp.nomeCompleto || emp.razaoSocial || "Empresa sem nome",
+                status: emp.status || "Pendente"
+              }))
+              .sort((a, b) => String(a.ata).localeCompare(String(b.ata), undefined, { numeric: true, sensitivity: "base" }));
 
               // 1. Nenhuma empresa vinculada -> avisa
               if (empresasList.length === 0) {
@@ -1460,6 +1460,7 @@ function getTwoBusinessDaysAhead() {
                 const url = chrome.runtime.getURL(
                   `tools/Emails/convocacao_individual.html?processId=${encodeURIComponent(processId)}&processNumber=${encodeURIComponent(processNumber)}&empresaId=${encodeURIComponent(unica.id)}`
                 );
+                console.log("[Convocação Individual] Selecionada:", empresaSelecionadaId, "URL:", url);
                 window.open(url, "_blank");
                 return;
               }

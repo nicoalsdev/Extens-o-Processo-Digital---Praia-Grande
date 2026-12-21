@@ -105,10 +105,12 @@ async function carregarDadosDoBuscador(dataInicioInput, dataFimAutomaticaInput) 
     }
 
     // Identifica a empresa no subKanban (por empresaId na URL ou pelo match do título/idAssinador)
-    let empresaData = null;
+   let empresaData = null;
     if (subKanban && typeof subKanban === 'object') {
-        if (empresaIdParam && subKanban[empresaIdParam]) {
-            empresaData = subKanban[empresaIdParam];
+        if (empresaIdParam) {
+            empresaData = subKanban[empresaIdParam]
+                || Object.values(subKanban).find(emp => String(emp?.id) === String(empresaIdParam))
+                || null;
         } else if (tempUnica?.idAssinadorPrincipal) {
             empresaData = Object.values(subKanban).find(
                 emp => String(emp?.assinadorDocs?.principal?.idAssinador) === String(tempUnica.idAssinadorPrincipal)
@@ -116,9 +118,22 @@ async function carregarDadosDoBuscador(dataInicioInput, dataFimAutomaticaInput) 
         }
     }
 
-    // 1. Preenche Links (Prioridade: tempUnica -> empresaData.assinadorDocs)
-    const link1 = tempUnica?.linkPrincipal || empresaData?.assinadorDocs?.principal?.link || "";
-    const link2 = tempUnica?.linkTCN || empresaData?.assinadorDocs?.anexoTCN?.link || "";
+    // 1. Preenche Links: se veio empresaId na URL, usa os links DA EMPRESA selecionada (ignora tempUnica preso no storage)
+const montarLink = (doc) => {
+        if (!doc) return "";
+        if (doc.link) return doc.link;
+        if (doc.idAssinador) {
+            return `https://assinadordigitalexterno.praiagrande.sp.gov.br/assinar/${doc.idAssinador}`;
+        }
+        return "";
+    };
+    const usarTemp = !empresaIdParam && !!tempUnica;
+    const link1 = usarTemp
+        ? (tempUnica?.linkPrincipal || montarLink(empresaData?.assinadorDocs?.principal))
+        : montarLink(empresaData?.assinadorDocs?.principal);
+    const link2 = usarTemp
+        ? (tempUnica?.linkTCN || montarLink(empresaData?.assinadorDocs?.anexoTCN))
+        : montarLink(empresaData?.assinadorDocs?.anexoTCN);
 
     if (link1) document.getElementById("link_assinatura1").value = link1;
     if (link2) {
@@ -127,7 +142,6 @@ async function carregarDadosDoBuscador(dataInicioInput, dataFimAutomaticaInput) 
     } else if (empresaData && typeof empresaData.incluirTCN === 'boolean') {
         document.getElementById("incluir_tcn").checked = empresaData.incluirTCN;
     }
-
     // 2. Preenche Representantes (se existirem no subKanban)
     if (empresaData) {
         const rep1 = empresaData.representante1 || empresaData.nomeRepresentante1 || empresaData.representantes?.[0] || "";
@@ -221,8 +235,8 @@ async function carregarDadosDoBuscador(dataInicioInput, dataFimAutomaticaInput) 
         dataFimAutomaticaInput.value = normalizarDataParaInput(procData.dataPrazo);
     }
 
-    // Remove o dado temporário após consumir
-    if (tempUnica && modo === 'unico') {
+   // Remove o dado temporário para nunca mais interferir em futuras aberturas
+    if (tempUnica) {
         chrome.storage.local.remove('convocacaoUnicaTemp');
     }
 

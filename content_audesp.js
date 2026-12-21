@@ -545,185 +545,513 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('js/pdf.worker.mi
 // Se precisar, certifique-se de definir o Worker do PDF.js apontando para o arquivo local da sua extensão
 // pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('pdf.worker.min.js');
 
-// ==========================================
-// INJEÇÃO DO BOTÃO NA INTERFACE
-// ==========================================
-window.addEventListener('load', () => {
-    // Inicializa suas outras funções já existentes
-    // initSecretariasAutocomplete();
-    // initContratadosAutocomplete();
-    // initSidebarAudesp();
+// ============================================================
+// IMPORTAÇÃO UNIFICADA DE NOTAS DE EMPENHO
+// Compartilha leitura, validação, fila e controle entre
+// Contratos e Termos Aditivos. Apenas os seletores variam.
+// ============================================================
 
-    injetarBotaoExtratorPdf();
-});
-
-function injetarBotaoExtratorPdf() {
-    // Procura o fieldset alvo
-    const fieldset = document.querySelector('fieldset.ajusteEmpenho');
-    if (!fieldset) {
-        // Se a página for dinâmica e o fieldset demorar a carregar, tenta novamente
-        setTimeout(injetarBotaoExtratorPdf, 1500);
-        return;
+const EMPENHO_IMPORT_CONFIG = {
+    contrato: {
+        fieldset: 'fieldset.ajusteEmpenho',
+        buttonId: 'btn-importar-empenhos-pdf',
+        fileId: 'input-pdf-empenhos-unificado',
+        fields: {
+            numero: '#numNotaEmpenho',
+            data: '#dtNotaEmpenho',
+            valor: '#vrNotaEmpenho',
+            fonte: '#fonteRecursos'
+        },
+        addButton: '.ajusteEmpenhoBtn',
+        formatarNumero: (numero) => numero
+    },
+    aditivo: {
+        fieldset: '#fieldTermoNotaEmpenho',
+        buttonId: 'btnImportarPdfEmpenhoAditivo',
+        fileId: 'input-pdf-empenhos-unificado',
+        fields: {
+            numero: '#numeroNotaEmpenho',
+            data: '#dataNotaEmpenho',
+            valor: '#notaEmpenho',
+            fonte: '#fonteRecursos'
+        },
+        addButton: '#btnTermoFinanceiroNotaEmpenho',
+        formatarNumero: (numero, ano) => numero && ano ? `${numero}/${ano}` : numero
     }
+};
 
-    // Evita injetar duas vezes
-    if (document.getElementById('btn-importar-empenhos-pdf')) return;
+let estadoImportacaoEmpenhos = null;
 
-    // Cria o container para o botão e o input de arquivo oculto
-    const container = document.createElement('div');
-    container.style.padding = '10px';
-    container.style.backgroundColor = '#f8f9fa';
-    container.style.border = '1px dashed #ccc';
-    container.style.marginBottom = '15px';
-    container.style.display = 'inline-block';
-    container.style.width = '100%';
-
-    const title = document.createElement('strong');
-    title.textContent = '🤖 Automação de Empenhos: ';
-    
-    const btn = document.createElement('button');
-    btn.id = 'btn-importar-empenhos-pdf';
-    btn.type = 'button';
-    btn.className = 'ui-button ui-widget ui-state-default ui-corner-all ui-button-text-only';
-    btn.innerHTML = '<span class="ui-button-text">Carregar PDF de Empenhos</span>';
-    btn.style.marginLeft = '10px';
-
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = 'application/pdf';
-    fileInput.style.display = 'none';
-
-    // Ações de clique
-    btn.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', processarPdfEmpenhos);
-
-    container.appendChild(title);
-    container.appendChild(btn);
-    container.appendChild(fileInput);
-
-    // Insere o container logo no início do fieldset, após a legend
-    fieldset.insertBefore(container, fieldset.querySelector('.controle_campo'));
+function obterTipoTelaEmpenho() {
+    return window.location.href.includes('iniciarTermoAditivo.do') ||
+        document.querySelector('#fieldTermoNotaEmpenho')
+        ? 'aditivo'
+        : 'contrato';
 }
 
-// ==========================================
-// PROCESSAMENTO DO PDF
-// ==========================================
-async function processarPdfEmpenhos(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const btn = document.getElementById('btn-importar-empenhos-pdf');
-    btn.querySelector('span').textContent = "Processando PDF...";
-    btn.disabled = true;
-
-    const fileReader = new FileReader();
-    
-    fileReader.onload = async function() {
-        const typedarray = new Uint8Array(this.result);
-        
-        try {
-            const pdf = await pdfjsLib.getDocument(typedarray).promise;
-            let empenhosExtraidos = [];
-
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const page = await pdf.getPage(i);
-                const textContent = await page.getTextContent();
-                const textoPagina = textContent.items.map(item => item.str).join(" ") + " ";
-                
-                const dados = extrairDadosEmpenho(textoPagina, i);
-                
-                if (dados.numeroEmpenho !== "Não encontrado") {
-                    empenhosExtraidos.push(dados);
-                }
-            }
-
-            if (empenhosExtraidos.length > 0) {
-                btn.querySelector('span').textContent = `Injetando ${empenhosExtraidos.length} empenhos...`;
-                await injetarEmpenhosNaPagina(empenhosExtraidos);
-                btn.querySelector('span').textContent = "Concluído!";
-            } else {
-                alert("Nenhum dado de empenho válido encontrado no PDF.");
-                btn.querySelector('span').textContent = "Carregar PDF de Empenhos";
-            }
-            
-        } catch (error) {
-            console.error("Erro ao ler o PDF:", error);
-            alert("Erro ao processar o PDF. Verifique o console.");
-            btn.querySelector('span').textContent = "Carregar PDF de Empenhos";
-        } finally {
-            btn.disabled = false;
-            event.target.value = ''; // Reseta o input de arquivo
-        }
-    };
-
-    fileReader.readAsArrayBuffer(file);
+function aguardar(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function extrairDadosEmpenho(textoPage, numeroPagina) {
-    const matchData = textoPage.match(/(\d{2}\/\d{2}\/\d{4})/);
-    const matchNumEmpenho = textoPage.match(/\d{4,6}-\d{4}[^\d]*(\d{4,6})/);
-    const matchAno = textoPage.match(/(\/20\d{2})/);
-    
-    const matchFonte = textoPage.match(/(0[1-8])\s+(TESOURO|TRANSFERENCIAS|RECURSOS|OUTRAS|OPERACOES|EMENDAS)/);
-    
-    const matchesValores = [...textoPage.matchAll(/(\d{1,3}(?:\.\d{3})*,\d{2})/g)];
-    const valorEstaNota = matchesValores.length >= 3 ? matchesValores[2][1] : null;
+function normalizarTextoPdf(texto) {
+    return String(texto || '').replace(/\s+/g, ' ').trim();
+}
 
-    let fonteValue = "Não encontrado";
-    if (matchFonte) {
-        fonteValue = parseInt(matchFonte[1], 10).toString();
+function converterFonteEmpenho(textoFonte, textoCompleto = '') {
+    const normalizar = texto => String(texto || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase();
+
+    const fonte = normalizar(textoFonte);
+    const texto = normalizar(textoCompleto);
+
+    // Primeiro tenta identificar pela descrição da fonte.
+    if (fonte.includes('EMENDAS PARLAMENTARES INDIVIDUAIS') || fonte.includes('EMENDA')) return '8';
+    if (fonte.includes('TESOURO')) return '1';
+    if (fonte.includes('TRANSFERENCIAS') && fonte.includes('ESTAD')) return '2';
+    if (fonte.includes('TRANSFERENCIAS') && fonte.includes('UNIAO')) return '5';
+    if (fonte.includes('PROPRIOS') && fonte.includes('FUNDOS')) return '3';
+    if (fonte.includes('PROPRIOS') || fonte.includes('INDIRETA')) return '4';
+    if (fonte.includes('CONVENIOS') && fonte.includes('FEDERAIS')) return '5';
+    if (fonte.includes('CONVENIOS') && fonte.includes('ESTAD')) return '2';
+    if (fonte.includes('OPERACOES DE CREDITO')) return '7';
+    if (fonte.includes('OUTRAS FONTES')) return '6';
+    if (fonte.includes('FUNDOS')) return '3';
+
+    // Fallback: código numérico que antecede a descrição no PDF.
+    const codigo = texto.match(/\b0?([1-8])\s+(?=TESOURO|TRANSFERENCIAS|RECURSOS|OUTRAS|OPERACOES|EMENDAS)/i);
+    if (codigo) return String(Number(codigo[1]));
+
+    const codigoDireto = fonte.match(/^\s*([1-8])\b/);
+    return codigoDireto ? codigoDireto[1] : '';
+}
+
+function extrairValorEmpenho(texto) {
+    const padraoMoeda = /\b\d{1,3}(?:\.\d{3})*,\d{2}\b|\b\d+,\d{2}\b/g;
+
+    // O valor "Esta Nota" fica normalmente no bloco de saldo da dotação.
+    const bloco = texto.match(/Saldo\s+da\s+Dotac[aã]o([\s\S]{0,250})/i);
+    if (bloco) {
+        const valores = bloco[1].match(padraoMoeda) || [];
+        if (valores.length >= 3) return valores[2];
     }
+
+    // Compatibilidade com PDFs em que o PDF.js não preserva o bloco/ordem.
+    const valoresGerais = texto.match(padraoMoeda) || [];
+    return valoresGerais.length >= 3 ? valoresGerais[2] : '';
+}
+
+function extrairDadosEmpenhoUnificado(textoPagina, numeroPagina) {
+    const texto = normalizarTextoPdf(textoPagina);
+
+    // Ex.: 11/12/2026 E00150-2025 24730 ou 15/12/2026 P00001-2026 24875.
+    const principal = texto.match(
+        /\b(\d{2}\/\d{2}\/(\d{4}))\s+[A-Z]?\d{4,6}-(\d{4})\s+(\d{1,8})\b/i
+    );
+
+    const dataMatch = principal || texto.match(/\b(\d{2}\/\d{2}\/(\d{4}))\b/);
+    const processoNumero = texto.match(/\b[A-Z]?(\d{4,6})-(\d{4})\s+(\d{1,8})\b/i);
+    const numero = principal?.[4] || processoNumero?.[3] || '';
+
+    let fonteTexto = '';
+    const fonteMatch = texto.match(/Fonte\s+([\s\S]{1,180}?)(?=C\.?\s*Apl|Processo\s+Contabil|Dotac[aã]o|Saldo\s+da\s+Dotac[aã]o|$)/i);
+    if (fonteMatch) fonteTexto = fonteMatch[1].trim();
+
+    const valor = extrairValorEmpenho(texto);
+    const fonte = converterFonteEmpenho(fonteTexto, texto);
+
+    // Não descarta páginas de empenho incompletas: elas precisam ser revisadas.
+    const pareceEmpenho = Boolean(
+        numero || dataMatch || valor || fonte ||
+        /NOTA\s+DE\s+EMPENHO|EMPENHO\s+N[º°.]?/i.test(texto)
+    );
+
+    if (!pareceEmpenho) return null;
 
     return {
         paginaOrigem: numeroPagina,
-        dataEmpenho: matchData ? matchData[1] : "Não encontrado",
-        numeroEmpenho: matchNumEmpenho ? matchNumEmpenho[1] : "Não encontrado",
-        anoEmpenho: matchAno ? matchAno[1] : "Não encontrado",
-        fonteValue: fonteValue,
-        valor: valorEstaNota ? valorEstaNota.replace(/\./g, '') : "Não encontrado"
+        numero,
+        ano: dataMatch?.[2] || principal?.[3] || processoNumero?.[2] || '',
+        data: dataMatch?.[1] || '',
+        valor,
+        fonte
     };
 }
 
-// ==========================================
-// PREENCHIMENTO AUTOMÁTICO (AUTOMATIZADOR)
-// ==========================================
-async function injetarEmpenhosNaPagina(empenhos) {
-    for (const empenho of empenhos) {
-        // Ignora empenhos que falharam na extração
-        if (empenho.numeroEmpenho === "Não encontrado") continue;
+async function extrairEmpenhosPdfUnificado(file) {
+    if (typeof pdfjsLib === 'undefined') {
+        throw new Error('pdfjsLib não está definido neste contexto.');
+    }
 
-        // 1. Preenche os campos físicos
-        const inputNum = document.getElementById('numNotaEmpenho');
-        const inputData = document.getElementById('dtNotaEmpenho');
-        const inputValor = document.getElementById('vrNotaEmpenho');
-        const selectFonte = document.getElementById('fonteRecursos');
+    if (!pdfjsLib.GlobalWorkerOptions.workerSrc && typeof chrome !== 'undefined' && chrome.runtime?.getURL) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = chrome.runtime.getURL('js/pdf.worker.min.js');
+    }
 
-        if (inputNum) inputNum.value = empenho.numeroEmpenho;
-        if (inputData) inputData.value = empenho.dataEmpenho;
-        if (inputValor) inputValor.value = empenho.valor;
-        if (selectFonte) selectFonte.value = empenho.fonteValue;
+    const buffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+    const empenhos = [];
 
-        // 2. Dispara eventos de 'change' e 'input' para garantir que os scripts 
-        // da prefeitura reconheçam que os campos foram preenchidos
-        [inputNum, inputData, inputValor, selectFonte].forEach(el => {
-            if(el) {
-                el.dispatchEvent(new Event('input', { bubbles: true }));
-                el.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-        });
+    for (let pagina = 1; pagina <= pdf.numPages; pagina++) {
+        const page = await pdf.getPage(pagina);
+        const content = await page.getTextContent();
+        const texto = content.items.map(item => item.str).join(' ');
+        const normalizado = normalizarTextoPdf(texto);
 
-        // 3. Clica no botão "Adicionar"
-        const btnAdicionar = document.querySelector('.ajusteEmpenhoBtn');
-        if (btnAdicionar) {
-            btnAdicionar.click();
+        // Ignora folha de verificação de assinatura que não seja também uma nota.
+        if (/Verifica[cç][aã]o de assinatura/i.test(normalizado) &&
+            !/NOTA\s+DE\s+EMPENHO/i.test(normalizado)) {
+            continue;
         }
 
-        // 4. Aguarda 600ms antes de inserir o próximo. 
-        // Isso dá tempo para a tabela animar e adicionar a linha sem sobrescrever
-        await new Promise(resolve => setTimeout(resolve, 600));
+        const dados = extrairDadosEmpenhoUnificado(normalizado, pagina);
+        if (dados) empenhos.push(dados);
     }
-    
-    setTimeout(() => {
-        alert(`Extensão: ${empenhos.length} empenho(s) preenchido(s) e adicionado(s) com sucesso!`);
-    }, 500);
+
+    return empenhos;
+}
+
+function obterElementosEmpenho(config) {
+    return {
+        numero: document.querySelector(config.fields.numero),
+        data: document.querySelector(config.fields.data),
+        valor: document.querySelector(config.fields.valor),
+        fonte: document.querySelector(config.fields.fonte),
+        botaoAdicionar: document.querySelector(config.addButton)
+    };
+}
+
+function formatarValorParaCampo(valor) {
+    if (!valor) return '';
+    // Mantém o padrão brasileiro esperado pelos campos da AUDESP.
+    return String(valor).replace(/[^\d.,]/g, '');
+}
+
+function dispararEventosCampoEmpenho(elemento) {
+    if (!elemento) return;
+    elemento.dispatchEvent(new Event('input', { bubbles: true }));
+    elemento.dispatchEvent(new Event('change', { bubbles: true }));
+    elemento.dispatchEvent(new Event('blur', { bubbles: true }));
+}
+
+function preencherFormularioEmpenho(emp, config, elementos) {
+    const tipo = obterTipoTelaEmpenho();
+    const numeroFormatado = config.formatarNumero(emp.numero, emp.ano);
+
+    elementos.numero.value = numeroFormatado || '';
+    elementos.data.value = emp.data || '';
+    elementos.valor.value = formatarValorParaCampo(emp.valor);
+    elementos.fonte.value = emp.fonte || '';
+
+    Object.values({
+        numero: elementos.numero,
+        data: elementos.data,
+        valor: elementos.valor,
+        fonte: elementos.fonte
+    }).forEach(dispararEventosCampoEmpenho);
+
+    if (tipo === 'aditivo') {
+        const houveEmissao = document.querySelector('#houveEmissaoNota');
+        if (houveEmissao && houveEmissao.value !== 'true') {
+            houveEmissao.value = 'true';
+            dispararEventosCampoEmpenho(houveEmissao);
+        }
+
+        const controle = document.querySelector('#controle_houveEmissaoNota');
+        if (controle && getComputedStyle(controle).display === 'none') {
+            controle.style.display = '';
+        }
+    }
+}
+
+function validarEmpenhoAtual(elementos) {
+    const erros = [];
+
+    if (!elementos.numero?.value.trim()) erros.push('Número do empenho');
+    if (!elementos.data?.value.trim() || !/^\d{2}\/\d{2}\/\d{4}$/.test(elementos.data.value.trim())) {
+        erros.push('Data (formato DD/MM/AAAA)');
+    }
+
+    const valor = elementos.valor?.value.trim() || '';
+    if (!valor || !/^\d+(?:\.\d{3})*,\d{2}$|^\d+,\d{2}$/.test(valor)) {
+        erros.push('Valor');
+    }
+
+    if (!elementos.fonte?.value || !/^[1-8]$/.test(elementos.fonte.value)) {
+        erros.push('Fonte de recursos');
+    }
+
+    if (!elementos.botaoAdicionar) erros.push('Botão de adicionar empenho não encontrado');
+    return erros;
+}
+
+function criarPainelControleEmpenhos(container) {
+    let painel = document.getElementById('mgc-controle-importacao-empenhos');
+    if (painel) return painel;
+
+    painel = document.createElement('div');
+    painel.id = 'mgc-controle-importacao-empenhos';
+    painel.className = 'mt-3 p-3 border rounded bg-light text-dark';
+    painel.style.cssText = 'display:none; border-left:4px solid #0d6efd !important;';
+    painel.innerHTML = `
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <strong id="mgc-importacao-titulo">Importação de empenhos</strong>
+            <span id="mgc-importacao-status" class="badge bg-warning text-dark">Aguardando</span>
+        </div>
+        <div id="mgc-importacao-progresso" class="small text-muted mb-2"></div>
+        <div id="mgc-importacao-mensagem" class="small mb-3"></div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" id="mgc-importacao-continuar" class="btn btn-sm btn-success">▶ Continuar</button>
+            <button type="button" id="mgc-importacao-proximo" class="btn btn-sm btn-primary">Próximo</button>
+            <button type="button" id="mgc-importacao-cancelar" class="btn btn-sm btn-outline-danger">Cancelar</button>
+        </div>
+    `;
+
+    container.appendChild(painel);
+    painel.querySelector('#mgc-importacao-continuar').addEventListener('click', continuarImportacaoEmpenhos);
+    painel.querySelector('#mgc-importacao-proximo').addEventListener('click', avancarImportacaoEmpenhosManual);
+    painel.querySelector('#mgc-importacao-cancelar').addEventListener('click', cancelarImportacaoEmpenhos);
+    return painel;
+}
+
+function atualizarPainelImportacao(status, mensagem = '') {
+    const estado = estadoImportacaoEmpenhos;
+    if (!estado?.painel) return;
+
+    const painel = estado.painel;
+    painel.style.display = 'block';
+    painel.querySelector('#mgc-importacao-status').textContent = status;
+    painel.querySelector('#mgc-importacao-progresso').textContent =
+        `Empenho ${Math.min(estado.indice + 1, estado.lista.length)} de ${estado.lista.length}` +
+        (estado.atual?.paginaOrigem ? ` · Página ${estado.atual.paginaOrigem} do PDF` : '');
+    painel.querySelector('#mgc-importacao-mensagem').textContent = mensagem;
+
+    const bloqueado = estado.cancelado || estado.finalizado || estado.executando;
+    painel.querySelector('#mgc-importacao-continuar').disabled = bloqueado;
+    painel.querySelector('#mgc-importacao-proximo').disabled = bloqueado;
+    painel.querySelector('#mgc-importacao-cancelar').disabled = estado.cancelado || estado.finalizado;
+}
+
+function pausarImportacaoEmpenhos(erros) {
+    const estado = estadoImportacaoEmpenhos;
+    estado.pausado = true;
+    estado.executando = false;
+    atualizarPainelImportacao('Pausado', `Revise os campos na página da AUDESP: ${erros.join(', ')}. Depois escolha Continuar ou Próximo.`);
+}
+
+async function carregarEmpenhoAtual() {
+    const estado = estadoImportacaoEmpenhos;
+    if (!estado || estado.cancelado || estado.indice >= estado.lista.length) return false;
+
+    const config = estado.config;
+    const elementos = obterElementosEmpenho(config);
+    const ausentes = Object.entries(elementos)
+        .filter(([chave, elemento]) => chave !== 'botaoAdicionar' && !elemento)
+        .map(([chave]) => chave);
+
+    if (ausentes.length || !elementos.botaoAdicionar) {
+        pausarImportacaoEmpenhos([`campos da tela não encontrados (${ausentes.join(', ')})`]);
+        return false;
+    }
+
+    estado.atual = estado.lista[estado.indice];
+    estado.elementos = elementos;
+    preencherFormularioEmpenho(estado.atual, config, elementos);
+    estado.formularioCarregado = true;
+
+    const erros = validarEmpenhoAtual(elementos);
+    if (erros.length) {
+        pausarImportacaoEmpenhos(erros);
+        return false;
+    }
+
+    return true;
+}
+
+async function adicionarEmpenhoAtual() {
+    const estado = estadoImportacaoEmpenhos;
+    const erros = validarEmpenhoAtual(estado.elementos);
+    if (erros.length) {
+        pausarImportacaoEmpenhos(erros);
+        return false;
+    }
+
+    estado.elementos.botaoAdicionar.click();
+    await aguardar(600);
+    estado.indice++;
+    estado.atual = null;
+    estado.formularioCarregado = false;
+    return true;
+}
+
+async function executarImportacaoEmpenhos(modo) {
+    const estado = estadoImportacaoEmpenhos;
+    if (!estado || estado.cancelado || estado.finalizado || estado.executando) return;
+
+    estado.executando = true;
+    estado.pausado = false;
+    atualizarPainelImportacao('Processando', 'Adicionando empenhos à AUDESP...');
+
+    // "continuar" roda até o fim ou até a próxima inconsistência.
+    // "proximo" adiciona apenas o atual e deixa o seguinte aguardando.
+    while (estado.indice < estado.lista.length && !estado.cancelado) {
+        // Se o empenho já foi exibido para correção manual, não sobrescreve
+        // os valores digitados pelo usuário ao clicar em Continuar/Próximo.
+        if (!estado.formularioCarregado) {
+            const pronto = await carregarEmpenhoAtual();
+            if (!pronto) return;
+        }
+
+        const errosAtuais = validarEmpenhoAtual(estado.elementos);
+        if (errosAtuais.length) {
+            pausarImportacaoEmpenhos(errosAtuais);
+            return;
+        }
+
+        const adicionou = await adicionarEmpenhoAtual();
+        if (!adicionou) return;
+
+        if (modo === 'manual') {
+            if (estado.indice >= estado.lista.length) break;
+            estado.executando = false;
+            estado.pausado = true;
+            const proximoPronto = await carregarEmpenhoAtual();
+            if (proximoPronto) {
+                estado.pausado = true;
+                atualizarPainelImportacao('Pausado', 'Próximo empenho carregado. Confira os dados e escolha Continuar ou Próximo.');
+            }
+            return;
+        }
+    }
+
+    if (estado.cancelado) return;
+
+    estado.executando = false;
+    estado.finalizado = true;
+    atualizarPainelImportacao('Concluído', `Importação finalizada: ${estado.indice} de ${estado.lista.length} empenho(s) adicionados.`);
+}
+
+function continuarImportacaoEmpenhos() {
+    executarImportacaoEmpenhos('automatico');
+}
+
+function avancarImportacaoEmpenhosManual() {
+    executarImportacaoEmpenhos('manual');
+}
+
+function cancelarImportacaoEmpenhos() {
+    if (!estadoImportacaoEmpenhos) return;
+    estadoImportacaoEmpenhos.cancelado = true;
+    estadoImportacaoEmpenhos.executando = false;
+    estadoImportacaoEmpenhos.pausado = false;
+    atualizarPainelImportacao('Cancelado', `Importação cancelada. ${estadoImportacaoEmpenhos.indice} de ${estadoImportacaoEmpenhos.lista.length} empenho(s) foram adicionados. Os demais não serão processados.`);
+}
+
+async function iniciarImportacaoEmpenhos(file, config, container) {
+    const painel = criarPainelControleEmpenhos(container);
+    estadoImportacaoEmpenhos = {
+        config, painel, lista: [], indice: 0, atual: null, elementos: null,
+        formularioCarregado: false, executando: false, pausado: false,
+        cancelado: false, finalizado: false
+    };
+    painel.style.display = 'block';
+    painel.querySelector('#mgc-importacao-status').textContent = 'Lendo PDF';
+    painel.querySelector('#mgc-importacao-mensagem').textContent = 'Extraindo os dados das páginas...';
+
+    try {
+        const lista = await extrairEmpenhosPdfUnificado(file);
+        if (!lista.length) {
+            atualizarPainelImportacao('Nenhum empenho', 'Não foram identificadas páginas de notas de empenho neste PDF.');
+            return;
+        }
+
+        estadoImportacaoEmpenhos = {
+            config,
+            painel,
+            lista,
+            indice: 0,
+            atual: null,
+            elementos: null,
+            formularioCarregado: false,
+            executando: false,
+            pausado: false,
+            cancelado: false,
+            finalizado: false
+        };
+
+        atualizarPainelImportacao('Preparando', `${lista.length} empenho(s) identificado(s). Iniciando validação...`);
+        await executarImportacaoEmpenhos('automatico');
+    } catch (erro) {
+        console.error('[Empenhos] Erro ao importar PDF:', erro);
+        atualizarPainelImportacao('Erro', `Não foi possível processar o PDF: ${erro.message || erro}`);
+    }
+}
+
+function injetarBotaoImportacaoUnificada() {
+    const tipo = obterTipoTelaEmpenho();
+    const config = EMPENHO_IMPORT_CONFIG[tipo];
+    const fieldset = document.querySelector(config.fieldset);
+    if (!fieldset) return;
+
+    if (fieldset.querySelector(`#${config.buttonId}`)) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'my-2 p-2 border rounded bg-light text-dark';
+    wrapper.id = 'mgc-wrapper-importacao-empenhos';
+    wrapper.innerHTML = `
+        <strong>🤖 Importação de notas de empenho</strong>
+        <button type="button" id="${config.buttonId}" class="btn btn-sm btn-primary ms-2">
+            Selecionar PDF
+        </button>
+        <input type="file" id="${config.fileId}" accept="application/pdf,.pdf" style="display:none">
+    `;
+
+    const painel = criarPainelControleEmpenhos(wrapper);
+    painel.style.display = 'none';
+
+    const referencia = fieldset.querySelector('legend');
+    if (referencia?.nextSibling) {
+        fieldset.insertBefore(wrapper, referencia.nextSibling);
+    } else {
+        fieldset.prepend(wrapper);
+    }
+
+    const botao = wrapper.querySelector(`#${config.buttonId}`);
+    const input = wrapper.querySelector(`#${config.fileId}`);
+
+    botao.addEventListener('click', () => {
+        input.value = '';
+        input.click();
+    });
+
+    input.addEventListener('change', async event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        botao.disabled = true;
+        botao.textContent = 'Processando PDF...';
+
+        try {
+            await iniciarImportacaoEmpenhos(file, config, wrapper);
+        } finally {
+            botao.disabled = false;
+            botao.textContent = 'Selecionar PDF';
+            input.value = '';
+        }
+    });
+}
+
+// Inicialização compatível com telas que carregam os fieldsets dinamicamente.
+function observarTelaImportacaoEmpenhos() {
+    const tentarInjetar = () => injetarBotaoImportacaoUnificada();
+    tentarInjetar();
+
+    const observer = new MutationObserver(tentarInjetar);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', observarTelaImportacaoEmpenhos, { once: true });
+} else {
+    observarTelaImportacaoEmpenhos();
 }
