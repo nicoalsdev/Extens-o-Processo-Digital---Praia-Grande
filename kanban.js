@@ -383,12 +383,12 @@ async function renderBoardTime(processId) {
       <span class="text-muted"><i class="fa-regular fa-calendar me-1"></i>Sem registro de entrada</span>
     `;
     return;
-  }
+}
 
-  const dateStr = formatDateTime(info.enteredBoardAt);
-  const elapsed = formatElapsedTime(info.enteredBoardAt);
+const dateStr = formatDateTime(info.enteredBoardAt);
+const elapsed = formatElapsedTime(info.enteredBoardAt);
 
-  container.innerHTML = `
+container.innerHTML = `
     <span class="text-secondary" title="Entrada nesta coluna">
       <i class="fa-regular fa-calendar text-muted me-1"></i>
       Entrada: <strong class="text-dark fw-semibold">${dateStr}</strong>
@@ -397,7 +397,7 @@ async function renderBoardTime(processId) {
     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-semibold" title="Tempo parado nesta coluna">
       <i class="fa-solid fa-stopwatch me-1"></i> Parado há ${elapsed}
     </span>
-  `;
+`;
 }
 
 
@@ -1288,218 +1288,218 @@ function getTwoBusinessDaysAhead() {
               prorrogadoBadge.id = "modalProrrogadoBadge";
               prorrogadoBadge.className = "badge bg-warning-subtle text-warning-emphasis border border-warning";
               tagsContainer.appendChild(prorrogadoBadge);
-            }
-            if (prorrogadoBadge) {
+          }
+          if (prorrogadoBadge) {
               prorrogadoBadge.classList.remove("d-none");
               prorrogadoBadge.title = `Prorrogado em: ${procInfo.dataProrrogacao || "Data não informada"}`;
               prorrogadoBadge.textContent = "⏳ Prazo Prorrogado";
-            }
-          } else if (prorrogadoBadge) {
-            prorrogadoBadge.classList.add("d-none");
-            prorrogadoBadge.title = "";
           }
+      } else if (prorrogadoBadge) {
+        prorrogadoBadge.classList.add("d-none");
+        prorrogadoBadge.title = "";
+    }
 
-          modalDirty = false;
+    modalDirty = false;
 
-          const prazoInput = document.getElementById("modalDataPrazo");
-          const descInput = document.getElementById("modalDescription");
+    const prazoInput = document.getElementById("modalDataPrazo");
+    const descInput = document.getElementById("modalDescription");
 
   // Evita duplicar listeners se o modal abrir várias vezes
-          prazoInput.oninput = () => { modalDirty = true; };
-          descInput.oninput = () => { modalDirty = true; };
+    prazoInput.oninput = () => { modalDirty = true; };
+    descInput.oninput = () => { modalDirty = true; };
 
   // Configura o botão lateral "Gerenciar Empresas" (Sub-Kanban)
-          const btnSubKanban = document.getElementById("btn-abrir-subkanban");
-          if (btnSubKanban) {
-            btnSubKanban.onclick = async () => {
-              const processId = task.processId;
+    const btnSubKanban = document.getElementById("btn-abrir-subkanban");
+    if (btnSubKanban) {
+        btnSubKanban.onclick = async () => {
+          const processId = task.processId;
 
-              await new Promise(resolve => {
-                chrome.storage.local.get(['subKanbanData'], async (result) => {
-                  let subKanbans = result.subKanbanData || {};
-                  if (!subKanbans[processId]) {
-                    subKanbans[processId] = {};
-                    await new Promise(r => chrome.storage.local.set({ subKanbanData: subKanbans }, r));
-                }
-                resolve();
-            });
-            });
+          await new Promise(resolve => {
+            chrome.storage.local.get(['subKanbanData'], async (result) => {
+              let subKanbans = result.subKanbanData || {};
+              if (!subKanbans[processId]) {
+                subKanbans[processId] = {};
+                await new Promise(r => chrome.storage.local.set({ subKanbanData: subKanbans }, r));
+            }
+            resolve();
+        });
+        });
 
-              const url = chrome.runtime.getURL(`kanban_processo.html?processId=${processId}&processNumber=${encodeURIComponent(task.processNumber)}`);
-              window.open(url, '_blank');
-          };
-      }
+          const url = chrome.runtime.getURL(`kanban_processo.html?processId=${processId}&processNumber=${encodeURIComponent(task.processNumber)}`);
+          window.open(url, '_blank');
+      };
+  }
 
           // Botão Prorrogação Rápida
-          const btnProrrogar = document.getElementById("btnProrrogarPrazoModal");
-          if (btnProrrogar) {
+  const btnProrrogar = document.getElementById("btnProrrogarPrazoModal");
+  if (btnProrrogar) {
             // Desabilita se já foi prorrogado
-            const jaProrrogado = procInfo?.prorrogado === true;
-            btnProrrogar.disabled = jaProrrogado;
-            if (jaProrrogado) {
-              btnProrrogar.title = "Prazo já foi prorrogado uma vez";
-              btnProrrogar.classList.add("disabled");
-              btnProrrogar.style.opacity = "0.5";
-              btnProrrogar.style.cursor = "not-allowed";
-            } else {
-              btnProrrogar.classList.remove("disabled");
-              btnProrrogar.style.opacity = "";
-              btnProrrogar.style.cursor = "";
-            }
-            btnProrrogar.onclick = async () => {
-              if (!currentTask) return;
+    const jaProrrogado = procInfo?.prorrogado === true;
+    btnProrrogar.disabled = jaProrrogado;
+    if (jaProrrogado) {
+      btnProrrogar.title = "Prazo já foi prorrogado uma vez";
+      btnProrrogar.classList.add("disabled");
+      btnProrrogar.style.opacity = "0.5";
+      btnProrrogar.style.cursor = "not-allowed";
+  } else {
+      btnProrrogar.classList.remove("disabled");
+      btnProrrogar.style.opacity = "";
+      btnProrrogar.style.cursor = "";
+  }
+  btnProrrogar.onclick = async () => {
+      if (!currentTask) return;
               // Verificação extra de segurança
-              if (procInfo?.prorrogado) {
-                Swal.fire({ title: "Já prorrogado", text: "O prazo só pode ser prorrogado uma vez.", icon: "warning", timer: 2000, showConfirmButton: false });
-                return;
-              }
-              const result = await Swal.fire({
-                title: "Prorrogar Prazo?",
-                text: "O prazo será prorrogado por +5 dias úteis e registrado no histórico.",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonColor: "#ffc107",
-                confirmButtonText: "Sim, prorrogar",
-                cancelButtonText: "Cancelar"
-              });
-              if (result.isConfirmed) {
-                try {
-                  await ConvocacaoBridge.prorrogarProcesso(currentTask.processId, 5);
+      if (procInfo?.prorrogado) {
+        Swal.fire({ title: "Já prorrogado", text: "O prazo só pode ser prorrogado uma vez.", icon: "warning", timer: 2000, showConfirmButton: false });
+        return;
+    }
+    const result = await Swal.fire({
+        title: "Prorrogar Prazo?",
+        text: "O prazo será prorrogado por +5 dias úteis e registrado no histórico.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#ffc107",
+        confirmButtonText: "Sim, prorrogar",
+        cancelButtonText: "Cancelar"
+    });
+    if (result.isConfirmed) {
+        try {
+          await ConvocacaoBridge.prorrogarProcesso(currentTask.processId, 5);
                   // Recarregar dados do processo
-                  const updatedData = await getStorageData();
-                  const updatedProc = updatedData.processData?.[currentTask.processId];
-                  if (updatedProc?.dataPrazo) {
-                    prazoInput.value = updatedProc.dataPrazo;
-                  }
+          const updatedData = await getStorageData();
+          const updatedProc = updatedData.processData?.[currentTask.processId];
+          if (updatedProc?.dataPrazo) {
+            prazoInput.value = updatedProc.dataPrazo;
+        }
                   // Atualizar badge de prorrogado
-                  if (updatedProc?.prorrogado) {
-                    const tagsContainer = document.getElementById("tagsListModal");
-                    let badge = document.getElementById("modalProrrogadoBadge");
-                    if (!badge && tagsContainer) {
-                      badge = document.createElement("span");
-                      badge.id = "modalProrrogadoBadge";
-                      badge.className = "badge bg-warning-subtle text-warning-emphasis border border-warning";
-                      badge.textContent = "⏳ Prazo Prorrogado";
-                      tagsContainer.appendChild(badge);
-                    }
-                    if (badge) {
-                      badge.classList.remove("d-none");
-                      badge.title = `Prorrogado em: ${updatedProc.dataProrrogacao || "Data não informada"}`;
-                    }
-                  }
-                  // Desabilitar botão após prorrogar
-                  btnProrrogar.disabled = true;
-                  btnProrrogar.classList.add("disabled");
-                  btnProrrogar.style.opacity = "0.5";
-                  btnProrrogar.style.cursor = "not-allowed";
-                  btnProrrogar.title = "Prazo já foi prorrogado uma vez";
-                  // Atualizar histórico no modal
-                  renderHistory(currentTask.processId);
-                  // Atualizar card no quadro
-                  updateTaskElement(currentTask.processId, updatedProc?.dataPrazo || "", updatedProc?.description || "");
-                  Swal.fire({ title: "Prorrogado!", text: "Prazo atualizado com sucesso.", icon: "success", timer: 1500, showConfirmButton: false });
-                } catch (e) {
-                  console.error("Erro ao prorrogar:", e);
-                  Swal.fire({ title: "Erro", text: "Não foi possível prorrogar o prazo.", icon: "error" });
-                }
-              }
-            };
+        if (updatedProc?.prorrogado) {
+            const tagsContainer = document.getElementById("tagsListModal");
+            let badge = document.getElementById("modalProrrogadoBadge");
+            if (!badge && tagsContainer) {
+              badge = document.createElement("span");
+              badge.id = "modalProrrogadoBadge";
+              badge.className = "badge bg-warning-subtle text-warning-emphasis border border-warning";
+              badge.textContent = "⏳ Prazo Prorrogado";
+              tagsContainer.appendChild(badge);
           }
+          if (badge) {
+              badge.classList.remove("d-none");
+              badge.title = `Prorrogado em: ${updatedProc.dataProrrogacao || "Data não informada"}`;
+          }
+      }
+                  // Desabilitar botão após prorrogar
+      btnProrrogar.disabled = true;
+      btnProrrogar.classList.add("disabled");
+      btnProrrogar.style.opacity = "0.5";
+      btnProrrogar.style.cursor = "not-allowed";
+      btnProrrogar.title = "Prazo já foi prorrogado uma vez";
+                  // Atualizar histórico no modal
+      renderHistory(currentTask.processId);
+                  // Atualizar card no quadro
+      updateTaskElement(currentTask.processId, updatedProc?.dataPrazo || "", updatedProc?.description || "");
+      Swal.fire({ title: "Prorrogado!", text: "Prazo atualizado com sucesso.", icon: "success", timer: 1500, showConfirmButton: false });
+  } catch (e) {
+      console.error("Erro ao prorrogar:", e);
+      Swal.fire({ title: "Erro", text: "Não foi possível prorrogar o prazo.", icon: "error" });
+  }
+}
+};
+}
 
           // Botão Convocação Geral
-          const btnConvocacaoGeral = document.getElementById("btnConvocacaoGeralModal");
-          if (btnConvocacaoGeral) {
-            btnConvocacaoGeral.onclick = () => {
-              if (!currentTask) return;
-              const url = chrome.runtime.getURL(`tools/Emails/convocacao_geral.html?processId=${currentTask.processId}&processNumber=${encodeURIComponent(currentTask.processNumber || "")}`);
-              window.open(url, '_blank');
-            };
-          }
+const btnConvocacaoGeral = document.getElementById("btnConvocacaoGeralModal");
+if (btnConvocacaoGeral) {
+    btnConvocacaoGeral.onclick = () => {
+      if (!currentTask) return;
+      const url = chrome.runtime.getURL(`tools/Emails/convocacao_geral.html?processId=${currentTask.processId}&processNumber=${encodeURIComponent(currentTask.processNumber || "")}`);
+      window.open(url, '_blank');
+  };
+}
 
           // Botão Convocações Individuais
-        const btnConvocacoesIndividuais = document.getElementById("btnConvocacoesIndividuaisModal");
-          if (btnConvocacoesIndividuais) {
-            btnConvocacoesIndividuais.onclick = async () => {
-              if (!currentTask) return;
+const btnConvocacoesIndividuais = document.getElementById("btnConvocacoesIndividuaisModal");
+if (btnConvocacoesIndividuais) {
+    btnConvocacoesIndividuais.onclick = async () => {
+      if (!currentTask) return;
 
-              const processId = currentTask.processId;
-              const processNumber = currentTask.processNumber || "";
-              const { subKanbanData = {} } = await new Promise(resolve => {
-                if (typeof chrome !== "undefined" && chrome.storage?.local) {
-                  chrome.storage.local.get(["subKanbanData"], resolve);
-                } else {
-                  resolve({ subKanbanData: {} });
-                }
-              });
+      const processId = currentTask.processId;
+      const processNumber = currentTask.processNumber || "";
+      const { subKanbanData = {} } = await new Promise(resolve => {
+        if (typeof chrome !== "undefined" && chrome.storage?.local) {
+          chrome.storage.local.get(["subKanbanData"], resolve);
+      } else {
+          resolve({ subKanbanData: {} });
+      }
+  });
 
-              const empresasObj = subKanbanData[processId] || {};
-              const empresasList = Object.entries(empresasObj)
-              .filter(([, emp]) => emp && typeof emp === "object")
-              .map(([key, emp]) => ({
+      const empresasObj = subKanbanData[processId] || {};
+      const empresasList = Object.entries(empresasObj)
+      .filter(([, emp]) => emp && typeof emp === "object")
+      .map(([key, emp]) => ({
                 id: key, // 👈 usa a chave real salva no storage (evita colisão/undefined)
                 ata: emp.ata || "",
                 nome: emp.nomeAbreviado || emp.nomeCompleto || emp.razaoSocial || "Empresa sem nome",
                 status: emp.status || "Pendente"
-              }))
-              .sort((a, b) => String(a.ata).localeCompare(String(b.ata), undefined, { numeric: true, sensitivity: "base" }));
+            }))
+      .sort((a, b) => String(a.ata).localeCompare(String(b.ata), undefined, { numeric: true, sensitivity: "base" }));
 
               // 1. Nenhuma empresa vinculada -> avisa
-              if (empresasList.length === 0) {
-                Swal.fire({
-                  title: "Nenhuma empresa vinculada",
-                  text: "Este processo ainda não possui empresas cadastradas no Sub-Kanban.",
-                  icon: "warning",
-                  confirmButtonText: "Entendi"
-                });
-                return;
-              }
+      if (empresasList.length === 0) {
+        Swal.fire({
+          title: "Nenhuma empresa vinculada",
+          text: "Este processo ainda não possui empresas cadastradas no Sub-Kanban.",
+          icon: "warning",
+          confirmButtonText: "Entendi"
+      });
+        return;
+    }
 
               // 2. Apenas 1 empresa vinculada -> abre direto passando o empresaId
-              if (empresasList.length === 1) {
-                const unica = empresasList[0];
-                const url = chrome.runtime.getURL(
-                  `tools/Emails/convocacao_individual.html?processId=${encodeURIComponent(processId)}&processNumber=${encodeURIComponent(processNumber)}&empresaId=${encodeURIComponent(unica.id)}`
-                );
-                console.log("[Convocação Individual] Selecionada:", empresaSelecionadaId, "URL:", url);
-                window.open(url, "_blank");
-                return;
-              }
+    if (empresasList.length === 1) {
+        const unica = empresasList[0];
+        const url = chrome.runtime.getURL(
+        `tools/Emails/convocacao_individual.html?processId=${encodeURIComponent(processId)}&processNumber=${encodeURIComponent(processNumber)}&empresaId=${encodeURIComponent(unica.id)}`
+    );
+        console.log("[Convocação Individual] Selecionada:", empresaSelecionadaId, "URL:", url);
+        window.open(url, "_blank");
+        return;
+    }
 
               // 3. Mais de 1 empresa vinculada -> pede para selecionar qual
-              const inputOptions = {};
-              empresasList.forEach(emp => {
-                const labelAta = emp.ata ? `Ata ${emp.ata} - ` : "";
-                inputOptions[emp.id] = `${labelAta}${emp.nome} (${emp.status})`;
-              });
+    const inputOptions = {};
+    empresasList.forEach(emp => {
+        const labelAta = emp.ata ? `Ata ${emp.ata} - ` : "";
+        inputOptions[emp.id] = `${labelAta}${emp.nome} (${emp.status})`;
+    });
 
-              const { value: empresaSelecionadaId } = await Swal.fire({
-                title: "Selecione a empresa",
-                text: "Este processo possui mais de uma empresa vinculada:",
-                input: "select",
-                inputOptions,
-                inputPlaceholder: "Escolha uma empresa...",
-                showCancelButton: true,
-                confirmButtonText: "Gerar e-mail",
-                cancelButtonText: "Cancelar",
-                inputValidator: (value) => {
-                  if (!value) return "Selecione uma empresa para continuar.";
-                }
-              });
-
-              if (empresaSelecionadaId) {
-                const url = chrome.runtime.getURL(
-                  `tools/Emails/convocacao_individual.html?processId=${encodeURIComponent(processId)}&processNumber=${encodeURIComponent(processNumber)}&empresaId=${encodeURIComponent(empresaSelecionadaId)}`
-                );
-                window.open(url, "_blank");
-              }
-            };
-          }
+    const { value: empresaSelecionadaId } = await Swal.fire({
+        title: "Selecione a empresa",
+        text: "Este processo possui mais de uma empresa vinculada:",
+        input: "select",
+        inputOptions,
+        inputPlaceholder: "Escolha uma empresa...",
+        showCancelButton: true,
+        confirmButtonText: "Gerar e-mail",
+        cancelButtonText: "Cancelar",
+        inputValidator: (value) => {
+          if (!value) return "Selecione uma empresa para continuar.";
       }
+  });
+
+    if (empresaSelecionadaId) {
+        const url = chrome.runtime.getURL(
+        `tools/Emails/convocacao_individual.html?processId=${encodeURIComponent(processId)}&processNumber=${encodeURIComponent(processNumber)}&empresaId=${encodeURIComponent(empresaSelecionadaId)}`
+    );
+        window.open(url, "_blank");
+    }
+};
+}
+}
 
  // =============================================================
  // RENDERIZA AS TAGS DO PROCESSO DENTRO DO MODAL
  // =============================================================
-  async function renderTagsInsideModal(processId, processNumber) {
+async function renderTagsInsideModal(processId, processNumber) {
     const container = document.getElementById("tagsListModal");
     if (!container) return;
 
@@ -1575,14 +1575,14 @@ document.getElementById("SearchProcessBtn").addEventListener("click", () => {
 
   // Converte "26.120/2026" -> "26120-26" e "71/2026 F" -> "71-26"
   const formattedProcess = rawProcess
-    .trim()
+  .trim()
     .replace(/\./g, "")                   // Remove pontos ("26.120" -> "26120")
     .replace(/\/\d{2}(\d{2}).*$/, "-$1"); // Pega os 2 últimos dígitos do ano e ignora o que vier depois
 
-  const baseUrl = chrome.runtime.getURL("lista_assinador.html");
-  const url = `${baseUrl}?busca=${encodeURIComponent(formattedProcess)}`;
+    const baseUrl = chrome.runtime.getURL("lista_assinador.html");
+    const url = `${baseUrl}?busca=${encodeURIComponent(formattedProcess)}`;
 
-  window.open(url, '_blank');
+    window.open(url, '_blank');
 });
 
 // =========================================================================
@@ -1759,10 +1759,10 @@ if (dataPrazo) {
  if (collapseHistoricoEl && historyToggleLabel) {
   collapseHistoricoEl.addEventListener("show.bs.collapse", () => {
     historyToggleLabel.innerHTML = 'Ocultar Histórico <i class="fa-solid fa-chevron-up ms-1" style="font-size: 0.7rem;"></i>';
-  });
+});
   collapseHistoricoEl.addEventListener("hide.bs.collapse", () => {
     historyToggleLabel.innerHTML = 'Histórico <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.7rem;"></i>';
-  });
+});
 }
 
 function resetHistoryToggle() {
@@ -1770,13 +1770,13 @@ function resetHistoryToggle() {
     const bsCollapse = bootstrap.Collapse.getInstance(collapseHistoricoEl);
     if (bsCollapse) {
       bsCollapse.hide();
-    } else {
+  } else {
       collapseHistoricoEl.classList.remove("show");
-    }
   }
-  if (historyToggleLabel) {
+}
+if (historyToggleLabel) {
     historyToggleLabel.innerHTML = 'Histórico <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.7rem;"></i>';
-  }
+}
 }
 
 
@@ -1939,9 +1939,34 @@ async function sincronizarAssinadoresNoKanban(forcar = false) {
     try {
         const { mudouAlgum, detalhes } = await AssinadorSync.syncTodosProcessosKanban();
         if (mudouAlgum) {
+            for (const d of detalhes) {
+                const numero =
+                d.processNumber ||
+                (d.processId ? getProcessNumberFor(d.processId, data) : null) ||
+                d.processId ||
+                "(Sem número)";
+
+                await NotificationCenter.add({
+                    type: "assinatura",
+                    title: d.todasAssinadas ? "100% Assinado!" : "Assinatura detectada",
+                    message: `${d.totalAtualizados} empresa(s) atualizada(s) no Assinador Digital.`,
+                    processId: d.processId,
+                    processNumber: numero
+                });
+            }
+            const data = await getStorageData();
+
             const resumo = detalhes
-                .map(d => `Processo ${d.processId}: ${d.totalAtualizados} atualizada(s)${d.todasAssinadas ? " (100% assinado!)" : ""}`)
-                .join("<br>");
+            .map(d => {
+                const numero =
+                d.processNumber ||
+                (d.processId ? getProcessNumberFor(d.processId, data) : null) ||
+                d.processId ||
+                "(Sem número)";
+
+                return `Processo ${numero}: ${d.totalAtualizados} atualizada(s)${d.todasAssinadas ? " (100% assinado!)" : ""}`;
+            })
+            .join("<br>");
 
             if (typeof Swal !== "undefined") {
                 Swal.fire({
@@ -2073,6 +2098,8 @@ computeLoadForecast();
 verificarTramitesProcessos();
 sincronizarAssinadoresNoKanban();
 enableAutoRefresh();
+NotificationCenter.registrarPrazosVencidos(processData);
+NotificationCenter.updateBadge();
 
 }
 
@@ -2336,8 +2363,243 @@ listEl.innerHTML = items.map(emp => `
         ${emp.status}
       </span>
     </div>
-`).join("");
+    `).join("");
 }
+
+
+// =========================================================================
+// CENTRAL DE NOTIFICAÇÕES (LOG DO SISTEMA)
+// =========================================================================
+const NotificationCenter = {
+    STORAGE_KEY: "kanbanNotificationsLog",
+    MAX_ITEMS: 150,
+    currentFilter: "all",
+
+    async getAll() {
+        return new Promise(resolve => {
+            if (typeof chrome !== "undefined" && chrome.storage?.local) {
+                chrome.storage.local.get([this.STORAGE_KEY], res => {
+                    resolve(Array.isArray(res[this.STORAGE_KEY]) ? res[this.STORAGE_KEY] : []);
+                });
+            } else {
+                resolve([]);
+            }
+        });
+    },
+
+    async saveAll(list) {
+        return new Promise(resolve => {
+            if (typeof chrome !== "undefined" && chrome.storage?.local) {
+                chrome.storage.local.set({ [this.STORAGE_KEY]: list }, resolve);
+            } else {
+                resolve();
+            }
+        });
+    },
+
+    /**
+     * Registra uma nova notificação no log.
+     * @param {Object} param0
+     * @param {"prazo"|"automacao"|"assinatura"|"sistema"} param0.type
+     * @param {string} param0.title
+     * @param {string} param0.message
+     * @param {string} [param0.processId]
+     * @param {string} [param0.processNumber]
+     * @param {string} [param0.dedupeKey] Evita repetir a mesma notificação
+     */
+    async add({ type = "sistema", title, message, processId = null, processNumber = null, dedupeKey = null }) {
+        const list = await this.getAll();
+
+        if (dedupeKey && list.some(item => item.dedupeKey === dedupeKey)) {
+            return;
+        }
+
+        const entry = {
+            id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            type,
+            title,
+            message,
+            processId,
+            processNumber,
+            dedupeKey,
+            read: false,
+            timestamp: Date.now()
+        };
+
+        list.unshift(entry);
+        if (list.length > this.MAX_ITEMS) list.length = this.MAX_ITEMS;
+
+        await this.saveAll(list);
+        await this.updateBadge();
+    },
+
+    async updateBadge() {
+        const list = await this.getAll();
+        const unread = list.filter(i => !i.read).length;
+        const badge = document.getElementById("notificationsBadge");
+        const totalLabel = document.getElementById("notificationsTotalLabel");
+
+        if (totalLabel) totalLabel.textContent = list.length;
+        if (!badge) return;
+
+        if (unread > 0) {
+            badge.textContent = unread > 99 ? "99+" : unread;
+            badge.classList.remove("d-none");
+        } else {
+            badge.classList.add("d-none");
+        }
+    },
+
+    async markAllAsRead() {
+        const list = await this.getAll();
+        let changed = false;
+        for (const item of list) {
+            if (!item.read) {
+                item.read = true;
+                changed = true;
+            }
+        }
+        if (changed) await this.saveAll(list);
+        await this.updateBadge();
+    },
+
+    async clearAll() {
+        await this.saveAll([]);
+        await this.updateBadge();
+        await this.render();
+    },
+
+    getMeta(type) {
+        const map = {
+            prazo: { icon: "fa-calendar-xmark", badge: "bg-danger-subtle text-danger border-danger-subtle", label: "Prazo" },
+            automacao: { icon: "fa-robot", badge: "bg-warning-subtle text-warning-emphasis border-warning-subtle", label: "Automação" },
+            assinatura: { icon: "fa-file-signature", badge: "bg-success-subtle text-success border-success-subtle", label: "Assinatura" },
+            sistema: { icon: "fa-circle-info", badge: "bg-primary-subtle text-primary border-primary-subtle", label: "Sistema" }
+        };
+        return map[type] || map.sistema;
+    },
+
+    async render() {
+        const container = document.getElementById("notificationsListContainer");
+        if (!container) return;
+
+        const all = await this.getAll();
+        const filtered = this.currentFilter === "all"
+        ? all
+        : all.filter(i => i.type === this.currentFilter);
+
+        if (filtered.length === 0) {
+            container.innerHTML = `
+            <div class="text-center text-muted py-5 small">
+                <i class="fa-regular fa-bell-slash fs-4 d-block mb-2 opacity-50"></i>
+                Nenhuma notificação nesta categoria.
+            </div>
+            `;
+            return;
+        }
+
+    // 👇 1. ADICIONADO: carrega os dados para resolver o número real do processo
+        const data = await getStorageData();
+
+        container.innerHTML = filtered.map(item => {
+            const meta = this.getMeta(item.type);
+            const dataStr = new Date(item.timestamp).toLocaleString("pt-BR");
+
+        // 👇 2. ALTERADO: se estiver vazio ou igual ao ID, busca o número real nas tags/processData
+            let numeroExibicao = item.processNumber;
+            if (!numeroExibicao || numeroExibicao === item.processId) {
+                const resolved = item.processId ? getProcessNumberFor(item.processId, data) : null;
+                numeroExibicao = resolved || item.processNumber || "";
+            }
+
+            const procBadge = numeroExibicao
+            ? `<span class="badge bg-light text-dark border font-monospace ms-1">${numeroExibicao}</span>`
+            : "";
+
+            return `
+            <div class="bg-white border rounded-3 p-3 d-flex gap-3 align-items-start shadow-sm ${item.read ? "opacity-75" : "border-primary-subtle"}">
+                <div class="badge ${meta.badge} border p-2 rounded-2 flex-shrink-0">
+                    <i class="fa-solid ${meta.icon} fa-fw"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-1">
+                        <div class="fw-bold small text-dark">
+                            ${item.title} ${procBadge}
+                        </div>
+                        <span class="text-muted" style="font-size: 0.72rem;">${dataStr}</span>
+                    </div>
+                    <div class="text-secondary small" style="line-height: 1.35;">${item.message}</div>
+                </div>
+            </div>
+            `;
+        }).join("");
+    },
+
+    async registrarPrazosVencidos(processData) {
+        const data = await getStorageData();
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+        const hojeKey = hoje.toISOString().slice(0, 10);
+
+        for (const [processId, proc] of Object.entries(processData || {})) {
+            if (!proc?.dataPrazo) continue;
+            const parts = String(proc.dataPrazo).split("-").map(Number);
+            if (parts.length !== 3) continue;
+
+            const venc = new Date(parts[0], parts[1] - 1, parts[2]);
+            venc.setHours(0, 0, 0, 0);
+
+            if (venc.getTime() < hoje.getTime()) {
+                const diasAtraso = Math.round((hoje.getTime() - venc.getTime()) / (1000 * 60 * 60 * 24));
+                const dataBr = `${String(parts[2]).padStart(2, "0")}/${String(parts[1]).padStart(2, "0")}/${parts[0]}`;
+                const num = getProcessNumberFor(processId, data) || proc.processNumber || "(Sem número)";
+
+                await this.add({
+                    type: "prazo",
+                    title: "Prazo vencido",
+                    message: `Venceu em <strong>${dataBr}</strong> (${diasAtraso} dia(s) de atraso) no board <strong>${proc.board || "Em análise"}</strong>.`,
+                    processId,
+                    processNumber: num,
+                    dedupeKey: `prazo-${processId}-${hojeKey}`
+                });
+            }
+        }
+    }
+};
+
+// Eventos do Sino e do Modal de Notificações
+document.getElementById("openNotificationsBtn")?.addEventListener("click", async () => {
+    const hubModalEl = document.getElementById("settingsHubModal");
+    const notifModalEl = document.getElementById("notificationsModal");
+
+    if (hubModalEl) {
+        bootstrap.Modal.getInstance(hubModalEl)?.hide();
+    }
+
+    await NotificationCenter.render();
+    await NotificationCenter.markAllAsRead();
+    bootstrap.Modal.getOrCreateInstance(notifModalEl).show();
+});
+
+document.getElementById("clearNotificationsBtn")?.addEventListener("click", async () => {
+    await NotificationCenter.clearAll();
+});
+
+document.getElementById("notificationsFilterBar")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-filter]");
+    if (!btn) return;
+
+    document.querySelectorAll("#notificationsFilterBar button").forEach(b => {
+        b.classList.remove("btn-dark", "active");
+        b.classList.add("btn-outline-secondary");
+    });
+    btn.classList.remove("btn-outline-secondary");
+    btn.classList.add("btn-dark", "active");
+
+    NotificationCenter.currentFilter = btn.dataset.filter;
+    await NotificationCenter.render();
+});
+
 
 // kanban.js
 
@@ -2399,6 +2661,13 @@ function enableAutoRefresh() {
                 action: `Board atualizado automaticamente para '${boardObj.name}' devido à tag.`
             });
             boardUpdated = true;
+            NotificationCenter.add({
+                type: "sistema",
+                title: "Board sincronizado pela Tag",
+                message: `Card movido automaticamente para <strong>${boardObj.name}</strong>.`,
+                processId,
+                processNumber: tag.processNumber || processId
+            });
         }
 
         if (boardUpdated) {

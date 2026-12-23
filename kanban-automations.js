@@ -84,6 +84,16 @@ const AutomationEngine = {
             action: `🤖 Automação "${rule.name}": prazo definido para ${newDate.split("-").reverse().join("/")}`
           });
           changed = true;
+          //Notificação
+          if (typeof NotificationCenter !== "undefined") {
+            NotificationCenter.add({
+              type: "automacao",
+              title: `Automação: ${rule.name}`,
+              message: `Prazo definido automaticamente para <strong>${newDate.split("-").reverse().join("/")}</strong>.`,
+              processId,
+              processNumber: proc.processNumber || processId
+            });
+          }
         }
       }
 
@@ -184,6 +194,18 @@ const AutomationEngine = {
           const refreshedTags = await getStorageData();
           data.processTags = refreshedTags.processTags;
           movedAny = true;
+
+          // Notificação
+          if (typeof NotificationCenter !== "undefined") {
+            NotificationCenter.add({
+              type: "automacao",
+              title: `Automação: ${rule.name}`,
+              message: `Movido de <strong>${oldBoard}</strong> para <strong>${rule.targetBoard}</strong>.`,
+              processId,
+              processNumber: pNum
+            });
+          }
+
         }
 
         if (rule.action === "cardAlert") {
@@ -294,6 +316,16 @@ const AutomationEngine = {
       const taskCount = boardEl.querySelectorAll(".task-list .task").length;
       const isEmpty = taskCount === 0;
 
+      // Notificação
+      if (isEmpty && boardEl.style.display !== "none" && typeof NotificationCenter !== "undefined") {
+        NotificationCenter.add({
+          type: "automacao",
+          title: "Board ocultado automaticamente",
+          message: `A coluna <strong>${boardName}</strong> foi ocultada por estar vazia.`,
+          dedupeKey: `hide-board-${boardName}-${new Date().toISOString().slice(0, 10)}`
+        });
+      }
+
       // Oculta ou mostra a coluna no Kanban
       boardEl.style.display = isEmpty ? "none" : "inline-block";
 
@@ -397,7 +429,7 @@ const AutomationEngine = {
   },
 
   describeRule(r) {
-    
+
     const boardTxt = r.sourceBoard === "*" ? "qualquer coluna" : `coluna <b>${r.sourceBoard}</b>`;
     allSubSigned: "todas as empresas assinarem"
     if (r.action === "sortBoard") {

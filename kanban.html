@@ -26,14 +26,14 @@
       border: 4px solid transparent !important;
       border-radius: 8px;
       background: 
-        linear-gradient(var(--card-bg-color, #fff), var(--card-bg-color, #fff)) padding-box,
-        conic-gradient(
-            from var(--border-angle),
-            #00fff2, 
-            #7f00ff, 
-            #ff0055, 
-            #00fff2
-        ) border-box !important;
+      linear-gradient(var(--card-bg-color, #fff), var(--card-bg-color, #fff)) padding-box,
+      conic-gradient(
+        from var(--border-angle),
+        #00fff2, 
+        #7f00ff, 
+        #ff0055, 
+        #00fff2
+      ) border-box !important;
       animation: border-angle-rotate 2s infinite linear;
       box-shadow: 0 0 15px rgba(127, 0, 255, 0.4);
       transform: scale(1.03);
@@ -251,7 +251,7 @@
   <div class="modal fade modal-processo" id="taskModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content bg-light text-dark overflow-hidden">
-        
+
         <!-- 1. HEADER -->
         <div class="modal-header bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center gap-2">
           <div class="d-flex align-items-center flex-wrap gap-2">
@@ -280,37 +280,37 @@
             <div class="col-12">
               <div class="section-label d-flex flex-wrap align-items-center gap-1 text-dark">
                 Etiquetas / Tags
-                 <div id="tagsListModal" class="ms-2 d-flex flex-wrap align-items-center gap-2">
-                <!-- Tags dinâmicas renderizadas via JS -->
+                <div id="tagsListModal" class="ms-2 d-flex flex-wrap align-items-center gap-2">
+                  <!-- Tags dinâmicas renderizadas via JS -->
+                </div>
               </div>
-              </div>
-             
+
             </div>
           </div>
 
           <!-- Row 2: Data de Prazo (col-4) | Descrição (col-8) -->
           <div class="row g-3 mb-3">
-  <!-- Coluna Esquerda (define a altura total da linha com input + botão) -->
-  <div class="col-md-4">
-    <label for="modalDataPrazo" class="section-label mb-2 d-block text-dark">Data de Prazo</label>
-    <div class="d-flex gap-2">
-      <input type="date" id="modalDataPrazo" class="form-control form-control-sm bg-white text-dark bg-white border flex-grow-1">
-    </div>
-    <div class="mt-2 text-end">
-      <button type="button" id="btnProrrogarPrazoModal" class="btn btn-sm btn-outline-warning fw-medium" title="Prorrogar prazo por +5 dias úteis">
-        +5 dias Úteis
-      </button>
-    </div>
-  </div>
+            <!-- Coluna Esquerda (define a altura total da linha com input + botão) -->
+            <div class="col-md-4">
+              <label for="modalDataPrazo" class="section-label mb-2 d-block text-dark">Data de Prazo</label>
+              <div class="d-flex gap-2">
+                <input type="date" id="modalDataPrazo" class="form-control form-control-sm bg-white text-dark bg-white border flex-grow-1">
+              </div>
+              <div class="mt-2 text-end">
+                <button type="button" id="btnProrrogarPrazoModal" class="btn btn-sm btn-outline-warning fw-medium" title="Prorrogar prazo por +5 dias úteis">
+                  +5 dias Úteis
+                </button>
+              </div>
+            </div>
 
-  <!-- Coluna Direita (flex-column + flex-grow-1 estica o textarea até a base do botão) -->
-  <div class="col-md-8 d-flex flex-column">
-    <label for="modalDescription" class="section-label mb-2 d-block text-dark">Descrição / Comentário</label>
-    <textarea id="modalDescription" class="form-control bg-white text-dark border shadow-none flex-grow-1" style="min-height: 0;" placeholder="Adicione observações, pendências ou anotações sobre este processo..."></textarea>
-  </div>
-</div>
+            <!-- Coluna Direita (flex-column + flex-grow-1 estica o textarea até a base do botão) -->
+            <div class="col-md-8 d-flex flex-column">
+              <label for="modalDescription" class="section-label mb-2 d-block text-dark">Descrição / Comentário</label>
+              <textarea id="modalDescription" class="form-control bg-white text-dark border shadow-none flex-grow-1" style="min-height: 0;" placeholder="Adicione observações, pendências ou anotações sobre este processo..."></textarea>
+            </div>
+          </div>
 
-        <!-- Row 3: Botões Gerenciar Empresas, Convocação Geral, Convocações Individuais -->
+          <!-- Row 3: Botões Gerenciar Empresas, Convocação Geral, Convocações Individuais -->
           <div class="row g-2 mb-3 align-items-center">
             <!-- Ocupa 100% da col-4 -->
             <div class="col-4">
@@ -330,417 +330,469 @@
             </div>
           </div>
 
-      <!-- Row 4: Empresas / Sub-Kanban (col-12) -->
-<div class="row g-3 mb-2">
-  <div class="col-12">
-    <div class="bg-transparent" id="modalSubKanbanRow" style="border: none; background: transparent;">
-      <div class="p-3" style="background: transparent;">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="section-label text-dark">
-            <i class="fa-solid fa-building text-primary me-1"></i> Empresas / Sub-Kanban
-          </span>
-          <span id="modalSubKanbanCounter" class="badge bg-primary-subtle text-primary fw-semibold" style="border: none;">
-            0/0
-          </span>
-        </div>
+          <!-- Row 4: Empresas / Sub-Kanban (col-12) -->
+          <div class="row g-3 mb-2">
+            <div class="col-12">
+              <div class="bg-transparent" id="modalSubKanbanRow" style="border: none; background: transparent;">
+                <div class="p-3" style="background: transparent;">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="section-label text-dark">
+                      <i class="fa-solid fa-building text-primary me-1"></i> Empresas / Sub-Kanban
+                    </span>
+                    <span id="modalSubKanbanCounter" class="badge bg-primary-subtle text-primary fw-semibold" style="border: none;">
+                      0/0
+                    </span>
+                  </div>
 
-        <div class="progress mb-3" style="height: 8px; background: transparent; border: none; box-shadow: none;">
-          <div id="modalSubKanbanProgress" class="progress-bar bg-primary" role="progressbar" style="width: 0%;"></div>
-        </div>
+                  <div class="progress mb-3" style="height: 8px; background: transparent; border: none; box-shadow: none;">
+                    <div id="modalSubKanbanProgress" class="progress-bar bg-primary" role="progressbar" style="width: 0%;"></div>
+                  </div>
 
-        <div id="modalSubKanbanList" class="list-group list-group-flush" style="max-height: 180px; overflow-y: auto; background: transparent; border: none; box-shadow: none;">
-          <!-- Lista ordenada das empresas entra via JS -->
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+                  <div id="modalSubKanbanList" class="list-group list-group-flush" style="max-height: 180px; overflow-y: auto; background: transparent; border: none; box-shadow: none;">
+                    <!-- Lista ordenada das empresas entra via JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <!-- Row 5: Barra de Status Compacta (Tempo no Board + Gatilho do Histórico) -->
-<div class="">
-  <div class=" px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-    
-    <!-- Métricas de Tempo em Linha Única (preenchido via JS) -->
-    <div id="boardTimeInfo" class="d-flex flex-wrap align-items-center gap-3 small">
-      <span class="text-muted">Carregando...</span>
-    </div>
+          <div class="">
+            <div class=" px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
 
-    <!-- Botão Discreto para Expandir Histórico -->
-    <button type="button" id="historyToggleHeader"
-            class="btn btn-link btn-sm text-decoration-none text-primary fw-medium p-0 d-inline-flex align-items-center gap-1"
-            data-bs-toggle="collapse" data-bs-target="#collapseHistorico" aria-expanded="false">
-      <i class="fa-regular fa-clock text-secondary"></i>
-      <span id="historyToggleLabel">Histórico <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.7rem;"></i></span>
-    </button>
-  </div>
+              <!-- Métricas de Tempo em Linha Única (preenchido via JS) -->
+              <div id="boardTimeInfo" class="d-flex flex-wrap align-items-center gap-3 small">
+                <span class="text-muted">Carregando...</span>
+              </div>
 
-  <!-- Gaveta do Histórico (só ocupa espaço quando o usuário clica) -->
-  <div class="collapse mt-2" id="collapseHistorico">
-    <div class="card bg-white border shadow-none">
-      <div id="historyList" class="card-body py-2 px-3 small text-secondary" style="max-height: 160px; overflow-y: auto;">
-        <!-- Lista do histórico entra aqui via JS -->
+              <!-- Botão Discreto para Expandir Histórico -->
+              <button type="button" id="historyToggleHeader"
+              class="btn btn-link btn-sm text-decoration-none text-primary fw-medium p-0 d-inline-flex align-items-center gap-1"
+              data-bs-toggle="collapse" data-bs-target="#collapseHistorico" aria-expanded="false">
+              <i class="fa-regular fa-clock text-secondary"></i>
+              <span id="historyToggleLabel">Histórico <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.7rem;"></i></span>
+            </button>
+          </div>
+
+          <!-- Gaveta do Histórico (só ocupa espaço quando o usuário clica) -->
+          <div class="collapse mt-2" id="collapseHistorico">
+            <div class="card bg-white border shadow-none">
+              <div id="historyList" class="card-body py-2 px-3 small text-secondary" style="max-height: 160px; overflow-y: auto;">
+                <!-- Lista do histórico entra aqui via JS -->
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <!-- 3. FOOTER -->
+      <div class="modal-footer bg-white border-top px-4 py-3 d-flex justify-content-between align-items-center">
+        <button type="button" id="removeTaskBtn" class="btn btn-sm btn-outline-danger border-0 d-inline-flex align-items-center gap-1 fw-medium">
+          <i class="fa-regular fa-trash-can"></i> Remover Card
+        </button>
+
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-secondary border text-white px-3 fw-medium d-none" data-bs-dismiss="modal">
+            Cancelar
+          </button>
+          <button type="button" id="saveTaskBtn" class="btn btn-sm btn-primary px-4 fw-semibold">
+            Salvar Alterações
+          </button>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
-        </div>
-
-        <!-- 3. FOOTER -->
-        <div class="modal-footer bg-white border-top px-4 py-3 d-flex justify-content-between align-items-center">
-          <button type="button" id="removeTaskBtn" class="btn btn-sm btn-outline-danger border-0 d-inline-flex align-items-center gap-1 fw-medium">
-            <i class="fa-regular fa-trash-can"></i> Remover Card
-          </button>
-
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-secondary border text-white px-3 fw-medium d-none" data-bs-dismiss="modal">
-              Cancelar
-            </button>
-            <button type="button" id="saveTaskBtn" class="btn btn-sm btn-primary px-4 fw-semibold">
-              Salvar Alterações
-            </button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
 
 
 <!-- Botão Único Centralizado de Ferramentas e Configurações -->
-  <button id="openSettingsHubBtn" class="btn btn-outline-light btn-sm shadow-lg d-flex align-items-center gap-2"
-          style="position: fixed; bottom: 20px; left: 25px; z-index: 1030; border-radius: 20px; padding: 9px 18px;">
-    <i class="fa-solid fa-sliders text-info"></i> Configurações
+<button id="openSettingsHubBtn" class="btn btn-outline-light btn-sm shadow-lg d-flex align-items-center gap-2"
+style="position: fixed; bottom: 20px; left: 25px; z-index: 1030; border-radius: 20px; padding: 9px 18px;">
+<i class="fa-solid fa-sliders text-info"></i> Configurações
+</button>
+
+<!-- MODAL 1: HUB CENTRAL DE CONFIGURAÇÕES E FERRAMENTAS -->
+<div class="modal fade" id="settingsHubModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
+    <div class="modal-content bg-light text-dark border shadow-lg" style="white-space: normal; border-radius: 14px;">
+     <div class="modal-header bg-white border-bottom px-4 py-3 d-flex align-items-center">
+      <h5 class="modal-title fw-bold fs-6 m-0">
+        <i class="fa-solid fa-sliders text-primary me-2"></i>Central de Ferramentas & Configurações
+      </h5>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <!-- Botão de Notificações (Sino Outline Dark) -->
+        <button type="button" id="openNotificationsBtn"
+        class="btn btn-sm position-relative d-flex align-items-center justify-content-center text-dark"
+        style="width: 34px; height: 34px;"
+        title="Notificações e Log de Atualizações">
+        <i class="fa-regular fa-bell fs-6"></i>
+        <span id="notificationsBadge"
+        class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"
+        style="font-size: 0.62rem; padding: 0.25em 0.45em;">
+        0
+      </span>
+    </button>
+    <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Fechar"></button>
+  </div>
+</div>
+<div class="modal-body p-4">
+  <div class="row g-3">
+
+    <!-- Card 1: Busca Global -->
+    <div class="col-6">
+      <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+      data-target-modal="globalSearchModal">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-primary-subtle text-primary p-2 rounded-2">
+          <i class="fa-solid fa-magnifying-glass fa-fw"></i>
+        </span>
+        <span class="fw-bold text-dark small">Busca Global</span>
+      </div>
+      <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+        Pesquisar processos, tags, prazos e anotações (<kbd>Ctrl+F</kbd>).
+      </div>
+    </button>
+  </div>
+
+  <!-- Card 2: Tags Rápidas e Colunas -->
+  <div class="col-6">
+    <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+    data-target-modal="quickTagsModal">
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <span class="badge bg-success-subtle text-success p-2 rounded-2">
+        <i class="fa-solid fa-tags fa-fw"></i>
+      </span>
+      <span class="fw-bold text-dark small">Tags & Colunas</span>
+    </div>
+    <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+      Criar, editar, colorir e reordenar etiquetas e boards (<kbd>ESC</kbd>).
+    </div>
   </button>
+</div>
 
-  <!-- MODAL 1: HUB CENTRAL DE CONFIGURAÇÕES E FERRAMENTAS -->
-  <div class="modal fade" id="settingsHubModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 560px;">
-      <div class="modal-content bg-light text-dark border shadow-lg" style="white-space: normal; border-radius: 14px;">
-        <div class="modal-header bg-white border-bottom px-4 py-3">
+<!-- Card 3: Regras de Automação -->
+<div class="col-6">
+  <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+  data-target-modal="automationsModal">
+  <div class="d-flex align-items-center gap-2 mb-1">
+    <span class="badge bg-warning-subtle text-warning-emphasis p-2 rounded-2">
+      <i class="fa-solid fa-robot fa-fw"></i>
+    </span>
+    <span class="fw-bold text-dark small">Automações</span>
+  </div>
+  <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+    Configurar regras de movimentação, alertas, prazos e ordenação.
+  </div>
+</button>
+</div>
+
+<!-- Card 4: Exibição e Escala -->
+<div class="col-6">
+  <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
+  data-target-modal="displaySettingsModal">
+  <div class="d-flex align-items-center gap-2 mb-1">
+    <span class="badge bg-info text-info-emphasis p-2 rounded-2">
+      <i class="fa-solid fa-up-right-and-down-left-from-center fa-fw text-dark"></i>
+    </span>
+    <span class="fw-bold text-dark small">Exibição & Escala</span>
+  </div>
+  <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
+    Ajustar zoom das colunas do Kanban e tamanho dos modais.
+  </div>
+</button>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- MODAL: LOG DE NOTIFICAÇÕES DO SISTEMA -->
+<div class="modal fade" id="notificationsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content bg-light text-dark border shadow-lg" style="white-space: normal; border-radius: 14px;">
+      <div class="modal-header bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
           <h5 class="modal-title fw-bold fs-6 m-0">
-            <i class="fa-solid fa-sliders text-primary me-2"></i>Central de Ferramentas & Configurações
+            <i class="fa-solid fa-bell text-primary me-2"></i>Notificações & Log do Sistema
           </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+          <span id="notificationsTotalLabel" class="badge bg-secondary-subtle text-secondary fw-normal">0</span>
         </div>
-        <div class="modal-body p-4">
-          <div class="row g-3">
-            
-            <!-- Card 1: Busca Global -->
-            <div class="col-6">
-              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
-                      data-target-modal="globalSearchModal">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span class="badge bg-primary-subtle text-primary p-2 rounded-2">
-                    <i class="fa-solid fa-magnifying-glass fa-fw"></i>
-                  </span>
-                  <span class="fw-bold text-dark small">Busca Global</span>
-                </div>
-                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
-                  Pesquisar processos, tags, prazos e anotações (<kbd>Ctrl+F</kbd>).
-                </div>
-              </button>
-            </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" id="clearNotificationsBtn" class="btn btn-sm btn-outline-danger border-0 py-1 px-2" title="Limpar histórico de notificações">
+            <i class="fa-regular fa-trash-can me-1"></i>Limpar Log
+          </button>
+          <button type="button" class="btn-close m-0" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+      </div>
 
-            <!-- Card 2: Tags Rápidas e Colunas -->
-            <div class="col-6">
-              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
-                      data-target-modal="quickTagsModal">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span class="badge bg-success-subtle text-success p-2 rounded-2">
-                    <i class="fa-solid fa-tags fa-fw"></i>
-                  </span>
-                  <span class="fw-bold text-dark small">Tags & Colunas</span>
-                </div>
-                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
-                  Criar, editar, colorir e reordenar etiquetas e boards (<kbd>ESC</kbd>).
-                </div>
-              </button>
-            </div>
+      <div class="modal-body p-3">
+        <!-- Filtros rápidos -->
+        <div class="d-flex flex-wrap gap-1 mb-3" id="notificationsFilterBar">
+          <button type="button" class="btn btn-sm btn-dark active" data-filter="all">Todas</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-filter="prazo">Prazos Vencidos</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-filter="automacao">Automações</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-filter="assinatura">Assinaturas</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-filter="sistema">Sistema</button>
+        </div>
 
-            <!-- Card 3: Regras de Automação -->
-            <div class="col-6">
-              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
-                      data-target-modal="automationsModal">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span class="badge bg-warning-subtle text-warning-emphasis p-2 rounded-2">
-                    <i class="fa-solid fa-robot fa-fw"></i>
-                  </span>
-                  <span class="fw-bold text-dark small">Automações</span>
-                </div>
-                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
-                  Configurar regras de movimentação, alertas, prazos e ordenação.
-                </div>
-              </button>
-            </div>
-
-            <!-- Card 4: Exibição e Escala -->
-            <div class="col-6">
-              <button type="button" class="btn btn-white bg-white border rounded-3 p-3 w-100 h-100 text-start shadow-sm hub-action-btn"
-                      data-target-modal="displaySettingsModal">
-                <div class="d-flex align-items-center gap-2 mb-1">
-                  <span class="badge bg-info text-info-emphasis p-2 rounded-2">
-                    <i class="fa-solid fa-up-right-and-down-left-from-center fa-fw text-dark"></i>
-                  </span>
-                  <span class="fw-bold text-dark small">Exibição & Escala</span>
-                </div>
-                <div class="text-muted" style="font-size: 0.74rem; line-height: 1.3;">
-                  Ajustar zoom das colunas do Kanban e tamanho dos modais.
-                </div>
-              </button>
-            </div>
-
-          </div>
+        <div id="notificationsListContainer" class="d-flex flex-column gap-2" style="max-height: 420px; overflow-y: auto;">
+          <div class="text-center text-muted py-5 small">Nenhuma notificação registrada.</div>
         </div>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- MODAL 2: CONFIGURAÇÕES DE EXIBIÇÃO E ESCALA -->
-  <div class="modal fade" id="displaySettingsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
-      <div class="modal-content bg-light text-dark border shadow-lg" style="white-space: normal; border-radius: 14px;">
-        <div class="modal-header bg-white border-bottom px-4 py-3">
-          <h5 class="modal-title fw-bold fs-6 m-0">
-            <i class="fa-solid fa-up-right-and-down-left-from-center text-info me-2"></i>Exibição & Escala
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+
+<!-- MODAL 2: CONFIGURAÇÕES DE EXIBIÇÃO E ESCALA -->
+<div class="modal fade" id="displaySettingsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+    <div class="modal-content bg-light text-dark border shadow-lg" style="white-space: normal; border-radius: 14px;">
+      <div class="modal-header bg-white border-bottom px-4 py-3">
+        <h5 class="modal-title fw-bold fs-6 m-0">
+          <i class="fa-solid fa-up-right-and-down-left-from-center text-info me-2"></i>Exibição & Escala
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body p-4 d-flex flex-column gap-4">
+        <!-- Controle 3: Exibir Board Em Análise -->
+        <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
+          <div>
+            <label for="showBoardEmAnaliseSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
+              <i class="fa-solid fa-inbox text-primary me-1"></i> Mostrar Board "Em análise"
+            </label>
+            <span class="text-muted" style="font-size: 0.72rem;">
+              Exibe a coluna padrão para processos sem etiqueta de board.
+            </span>
+          </div>
+          <label class="switch m-0">
+            <input type="checkbox" id="showBoardEmAnaliseSwitch" checked>
+            <span class="slider"></span>
+          </label>
         </div>
-        <div class="modal-body p-4 d-flex flex-column gap-4">
-          <!-- Controle 3: Exibir Board Em Análise -->
-          <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
-            <div>
-              <label for="showBoardEmAnaliseSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
-                <i class="fa-solid fa-inbox text-primary me-1"></i> Mostrar Board "Em análise"
-              </label>
-              <span class="text-muted" style="font-size: 0.72rem;">
-                Exibe a coluna padrão para processos sem etiqueta de board.
-              </span>
-            </div>
-            <label class="switch m-0">
-              <input type="checkbox" id="showBoardEmAnaliseSwitch" checked>
-              <span class="slider"></span>
-            </label>
-          </div>
 
-          <!-- Controle 4: Exibir Progress Bar nos Cards (Tasks) -->
-          <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
-            <div>
-              <label for="showTaskProgressSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
-                <i class="fa-solid fa-bars-progress text-success me-1"></i> Progresso nos Cards
-              </label>
-              <span class="text-muted" style="font-size: 0.72rem;">
-                Exibe a barra de progresso e o contador (ex: 5/8) nos cards do Kanban.
-              </span>
-            </div>
-            <label class="switch m-0">
-              <input type="checkbox" id="showTaskProgressSwitch" checked>
-              <span class="slider"></span>
+        <!-- Controle 4: Exibir Progress Bar nos Cards (Tasks) -->
+        <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
+          <div>
+            <label for="showTaskProgressSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
+              <i class="fa-solid fa-bars-progress text-success me-1"></i> Progresso nos Cards
             </label>
+            <span class="text-muted" style="font-size: 0.72rem;">
+              Exibe a barra de progresso e o contador (ex: 5/8) nos cards do Kanban.
+            </span>
           </div>
+          <label class="switch m-0">
+            <input type="checkbox" id="showTaskProgressSwitch" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
 
-          <!-- Controle 5: Exibir Lista de Empresas no Modal -->
-          <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
-            <div>
-              <label for="showModalCompaniesSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
-                <i class="fa-solid fa-building text-info me-1"></i> Listar Empresas no Modal
-              </label>
-              <span class="text-muted" style="font-size: 0.72rem;">
-                Mostra a lista detalhada das empresas abaixo da barra de progresso no modal.
-              </span>
-            </div>
-            <label class="switch m-0">
-              <input type="checkbox" id="showModalCompaniesSwitch" checked>
-              <span class="slider"></span>
+        <!-- Controle 5: Exibir Lista de Empresas no Modal -->
+        <div class="bg-white p-3 rounded-3 border d-flex justify-content-between align-items-center gap-3">
+          <div>
+            <label for="showModalCompaniesSwitch" class="fw-semibold small text-dark d-block m-0" style="cursor: pointer;">
+              <i class="fa-solid fa-building text-info me-1"></i> Listar Empresas no Modal
             </label>
+            <span class="text-muted" style="font-size: 0.72rem;">
+              Mostra a lista detalhada das empresas abaixo da barra de progresso no modal.
+            </span>
           </div>
-          
-          <!-- Controle 1: Escala do Board -->
-          <div class="bg-white p-3 rounded-3 border">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <label for="boardScaleRange" class="fw-semibold small text-dark m-0">
-                <i class="fa-solid fa-table-columns text-secondary me-1"></i> Escala do Board
-              </label>
-              <span id="boardScaleValue" class="badge bg-primary-subtle text-primary border border-primary font-monospace">
-                100%
-              </span>
-            </div>
-            <input type="range" class="form-range" id="boardScaleRange" min="0.6" max="1.3" step="0.05" value="1">
-            <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
-              <span>60% (Compacto)</span>
-              <span>100%</span>
-              <span>130% (Ampliado)</span>
-            </div>
+          <label class="switch m-0">
+            <input type="checkbox" id="showModalCompaniesSwitch" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Controle 1: Escala do Board -->
+        <div class="bg-white p-3 rounded-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label for="boardScaleRange" class="fw-semibold small text-dark m-0">
+              <i class="fa-solid fa-table-columns text-secondary me-1"></i> Escala do Board
+            </label>
+            <span id="boardScaleValue" class="badge bg-primary-subtle text-primary border border-primary font-monospace">
+              100%
+            </span>
           </div>
+          <input type="range" class="form-range" id="boardScaleRange" min="0.6" max="1.3" step="0.05" value="1">
+          <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+            <span>60% (Compacto)</span>
+            <span>100%</span>
+            <span>130% (Ampliado)</span>
+          </div>
+        </div>
         
 
-          <!-- Controle 2: Escala dos Modais -->
-          <div class="bg-white p-3 rounded-3 border">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <label for="modalScaleRange" class="fw-semibold small text-dark m-0">
-                <i class="fa-regular fa-window-maximize text-secondary me-1"></i> Escala dos Modais
-              </label>
-              <span id="modalScaleValue" class="badge bg-info-subtle text-primary border border-info font-monospace">
-                100%
-              </span>
-            </div>
-            <input type="range" class="form-range" id="modalScaleRange" min="0.75" max="1.25" step="0.05" value="1">
-            <div class="d-flex justify-content-between text-primary" style="font-size: 0.7rem;">
-              <span>75%</span>
-              <span>100%</span>
-              <span>125%</span>
-            </div>
+        <!-- Controle 2: Escala dos Modais -->
+        <div class="bg-white p-3 rounded-3 border">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label for="modalScaleRange" class="fw-semibold small text-dark m-0">
+              <i class="fa-regular fa-window-maximize text-secondary me-1"></i> Escala dos Modais
+            </label>
+            <span id="modalScaleValue" class="badge bg-info-subtle text-primary border border-info font-monospace">
+              100%
+            </span>
           </div>
-
-        </div>
-        <div class="modal-footer bg-white border-top px-4 py-2 d-flex justify-content-between">
-          <button type="button" id="resetDisplaySettingsBtn" class="btn btn-sm btn-outline-secondary">
-            Restaurar Padrão (100%)
-          </button>
-          <button type="button" class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-dismiss="modal">
-            Concluir
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Gerenciador de Automações (Butler) -->
-  <div class="modal fade" id="automationsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
-      <div class="modal-content bg-light text-dark" style="white-space: normal; border-radius: 12px;">
-        <div class="modal-header bg-white border-bottom">
-          <h5 class="modal-title fw-bold">
-            <i class="fa-solid fa-robot text-primary me-2"></i>Regras de Automação do Kanban
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body p-4">
-          <div class="row g-4">
-            <!-- Coluna Esquerda: Formulário de Nova Regra -->
-            <div class="col-md-5 border-end">
-              <h6 class="fw-bold mb-3 text-uppercase small text-secondary">Criar Nova Regra</h6>
-              <form id="saveRuleForm" class="d-flex flex-column gap-2">
-                <div>
-                  <label class="form-label small fw-semibold mb-1">Nome da Regra</label>
-                  <input type="text" id="ruleName" class="form-control form-control-sm" placeholder="Ex.: Mover vencidos para Urgente" required>
-                </div>
-
-                <div class="row g-2">
-                  <div class="col-6">
-                    <label class="form-label small fw-semibold mb-1">Quando (Gatilho)</label>
-                    <select id="ruleTrigger" class="form-select form-select-sm">
-                      <option value="onCheck">Verificar Estado / Contínuo</option>
-                      <option value="onMove">Ao mover card para coluna</option>
-                    </select>
-                  </div>
-                  <div class="col-6">
-                    <label class="form-label small fw-semibold mb-1">No Board</label>
-                    <select id="ruleSourceBoard" class="form-select form-select-sm"></select>
-                  </div>
-                </div>
-
-                <div class="row g-2" id="groupCondition">
-                  <div class="col-8">
-                    <label class="form-label small fw-semibold mb-1">Se (Condição)</label>
-                    <select id="ruleCondition" class="form-select form-select-sm">
-                      <option value="isOverdue">O prazo estiver vencido</option>
-                      <option value="dueInDays">Faltarem X dias p/ vencer</option>
-                      <option value="stagnantDays">Ficar parado por X dias</option>
-                      <option value="always">Sempre (Apenas Ordenação)</option>
-                      <option value="allSubSigned">Todas as empresas assinarem (Sub-Kanban)</option>
-                    </select>
-                  </div>
-                  <div class="col-4" id="groupConditionValue">
-                    <label class="form-label small fw-semibold mb-1">Dias (N)</label>
-                    <input type="number" id="ruleConditionValue" class="form-control form-control-sm" value="3" min="0">
-                  </div>
-                </div>
-
-                <div>
-                  <label class="form-label small fw-semibold mb-1">Então (Ação)</label>
-                  <select id="ruleAction" class="form-select form-select-sm">
-                    <option value="moveBoard">Mover processo para outro Board</option>
-                    <option value="cardAlert">Exibir alerta/badge no Card</option>
-                    <option value="notifyToast">Mostrar notificação na tela</option>
-                    <option value="setDueDate">Definir Prazo (+N dias úteis)</option>
-                    <option value="sortBoard">Ordenar cards deste Board</option>
-                    <option value="hideWhenEmpty">Ocultar Board quando estiver vazio (sem tags)</option>
-                  </select>
-                </div>
-
-                <!-- Campos condicionais da Ação -->
-                <div id="groupTargetBoard">
-                  <label class="form-label small fw-semibold mb-1">Board de Destino</label>
-                  <select id="ruleTargetBoard" class="form-select form-select-sm"></select>
-                </div>
-
-                <div id="groupActionDays" class="d-none">
-                  <label class="form-label small fw-semibold mb-1">Adicionar quantos dias úteis?</label>
-                  <input type="number" id="ruleActionDays" class="form-control form-control-sm" value="3" min="1">
-                  <div class="d-flex justify-content-between align-items-center mt-2 pt-1">
-                    <label class="small text-dark m-0" for="ruleOnlyIfEmpty" style="cursor: pointer;">
-                      Apenas se o prazo estiver vazio
-                    </label>
-                    <label class="switch m-0">
-                      <input type="checkbox" id="ruleOnlyIfEmpty" checked>
-                      <span class="slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div id="groupActionMessage" class="d-none">
-                  <label class="form-label small fw-semibold mb-1">Texto da Mensagem / Alerta</label>
-                  <div class="input-group input-group-sm">
-                    <input type="text" id="ruleActionMessage" class="form-control" placeholder="Ex.: Cobrar assinatura!">
-                    <input type="color" id="ruleAlertColor" class="form-control form-control-color" value="#dc3545" title="Cor do alerta">
-                  </div>
-                </div>
-
-                <div id="groupSortCriteria" class="d-none">
-                  <label class="form-label small fw-semibold mb-1">Critério de Ordenação</label>
-                  <select id="ruleSortCriteria" class="form-select form-select-sm">
-                    <option value="az">Alfabética / Numérica (A → Z)</option>
-                    <option value="za">Alfabética / Numérica (Z → A)</option>
-                    <option value="dueDate">Data de Vencimento (Mais urgente primeiro)</option>
-                    <option value="stagnant">Tempo Parado (Mais antigo no topo)</option>
-                  </select>
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-sm fw-semibold mt-2">
-                  <i class="fa-solid fa-plus me-1"></i> Salvar Regra
-                </button>
-              </form>
-            </div>
-
-            <!-- Coluna Direita: Lista de Regras Ativas -->
-            <div class="col-md-7">
-              <h6 class="fw-bold mb-3 text-uppercase small text-secondary">Regras Cadastradas</h6>
-              <div id="rulesListContainer" style="max-height: 420px; overflow-y: auto;"></div>
-            </div>
+          <input type="range" class="form-range" id="modalScaleRange" min="0.75" max="1.25" step="0.05" value="1">
+          <div class="d-flex justify-content-between text-primary" style="font-size: 0.7rem;">
+            <span>75%</span>
+            <span>100%</span>
+            <span>125%</span>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Modal Novo Processo -->
-  <div class="modal fade" id="createProcessModal" tabindex="-1">
-    <div class="modal-dialog modal-sm modal-dialog-centered">
-      <div class="modal-content" style="white-space: normal;">
-        <div class="modal-header">
-          <h5 class="modal-title">Novo Processo</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <label>Número do Processo</label>
-          <input id="newProcessNumber" type="text" class="form-control" placeholder="Ex.: 12345/2024">
-        </div>
-        <div class="modal-footer">
-          <button id="saveNewProcess" class="btn btn-primary">Adicionar</button>
+      </div>
+      <div class="modal-footer bg-white border-top px-4 py-2 d-flex justify-content-between">
+        <button type="button" id="resetDisplaySettingsBtn" class="btn btn-sm btn-outline-secondary">
+          Restaurar Padrão (100%)
+        </button>
+        <button type="button" class="btn btn-sm btn-primary px-3 fw-semibold" data-bs-dismiss="modal">
+          Concluir
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Gerenciador de Automações (Butler) -->
+<div class="modal fade" id="automationsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content bg-light text-dark" style="white-space: normal; border-radius: 12px;">
+      <div class="modal-header bg-white border-bottom">
+        <h5 class="modal-title fw-bold">
+          <i class="fa-solid fa-robot text-primary me-2"></i>Regras de Automação do Kanban
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="row g-4">
+          <!-- Coluna Esquerda: Formulário de Nova Regra -->
+          <div class="col-md-5 border-end">
+            <h6 class="fw-bold mb-3 text-uppercase small text-secondary">Criar Nova Regra</h6>
+            <form id="saveRuleForm" class="d-flex flex-column gap-2">
+              <div>
+                <label class="form-label small fw-semibold mb-1">Nome da Regra</label>
+                <input type="text" id="ruleName" class="form-control form-control-sm" placeholder="Ex.: Mover vencidos para Urgente" required>
+              </div>
+
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small fw-semibold mb-1">Quando (Gatilho)</label>
+                  <select id="ruleTrigger" class="form-select form-select-sm">
+                    <option value="onCheck">Verificar Estado / Contínuo</option>
+                    <option value="onMove">Ao mover card para coluna</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-semibold mb-1">No Board</label>
+                  <select id="ruleSourceBoard" class="form-select form-select-sm"></select>
+                </div>
+              </div>
+
+              <div class="row g-2" id="groupCondition">
+                <div class="col-8">
+                  <label class="form-label small fw-semibold mb-1">Se (Condição)</label>
+                  <select id="ruleCondition" class="form-select form-select-sm">
+                    <option value="isOverdue">O prazo estiver vencido</option>
+                    <option value="dueInDays">Faltarem X dias p/ vencer</option>
+                    <option value="stagnantDays">Ficar parado por X dias</option>
+                    <option value="always">Sempre (Apenas Ordenação)</option>
+                    <option value="allSubSigned">Todas as empresas assinarem (Sub-Kanban)</option>
+                  </select>
+                </div>
+                <div class="col-4" id="groupConditionValue">
+                  <label class="form-label small fw-semibold mb-1">Dias (N)</label>
+                  <input type="number" id="ruleConditionValue" class="form-control form-control-sm" value="3" min="0">
+                </div>
+              </div>
+
+              <div>
+                <label class="form-label small fw-semibold mb-1">Então (Ação)</label>
+                <select id="ruleAction" class="form-select form-select-sm">
+                  <option value="moveBoard">Mover processo para outro Board</option>
+                  <option value="cardAlert">Exibir alerta/badge no Card</option>
+                  <option value="notifyToast">Mostrar notificação na tela</option>
+                  <option value="setDueDate">Definir Prazo (+N dias úteis)</option>
+                  <option value="sortBoard">Ordenar cards deste Board</option>
+                  <option value="hideWhenEmpty">Ocultar Board quando estiver vazio (sem tags)</option>
+                </select>
+              </div>
+
+              <!-- Campos condicionais da Ação -->
+              <div id="groupTargetBoard">
+                <label class="form-label small fw-semibold mb-1">Board de Destino</label>
+                <select id="ruleTargetBoard" class="form-select form-select-sm"></select>
+              </div>
+
+              <div id="groupActionDays" class="d-none">
+                <label class="form-label small fw-semibold mb-1">Adicionar quantos dias úteis?</label>
+                <input type="number" id="ruleActionDays" class="form-control form-control-sm" value="3" min="1">
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-1">
+                  <label class="small text-dark m-0" for="ruleOnlyIfEmpty" style="cursor: pointer;">
+                    Apenas se o prazo estiver vazio
+                  </label>
+                  <label class="switch m-0">
+                    <input type="checkbox" id="ruleOnlyIfEmpty" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="groupActionMessage" class="d-none">
+                <label class="form-label small fw-semibold mb-1">Texto da Mensagem / Alerta</label>
+                <div class="input-group input-group-sm">
+                  <input type="text" id="ruleActionMessage" class="form-control" placeholder="Ex.: Cobrar assinatura!">
+                  <input type="color" id="ruleAlertColor" class="form-control form-control-color" value="#dc3545" title="Cor do alerta">
+                </div>
+              </div>
+
+              <div id="groupSortCriteria" class="d-none">
+                <label class="form-label small fw-semibold mb-1">Critério de Ordenação</label>
+                <select id="ruleSortCriteria" class="form-select form-select-sm">
+                  <option value="az">Alfabética / Numérica (A → Z)</option>
+                  <option value="za">Alfabética / Numérica (Z → A)</option>
+                  <option value="dueDate">Data de Vencimento (Mais urgente primeiro)</option>
+                  <option value="stagnant">Tempo Parado (Mais antigo no topo)</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-sm fw-semibold mt-2">
+                <i class="fa-solid fa-plus me-1"></i> Salvar Regra
+              </button>
+            </form>
+          </div>
+
+          <!-- Coluna Direita: Lista de Regras Ativas -->
+          <div class="col-md-7">
+            <h6 class="fw-bold mb-3 text-uppercase small text-secondary">Regras Cadastradas</h6>
+            <div id="rulesListContainer" style="max-height: 420px; overflow-y: auto;"></div>
+          </div>
         </div>
       </div>
     </div>
   </div>
+</div>
+
+<!-- Modal Novo Processo -->
+<div class="modal fade" id="createProcessModal" tabindex="-1">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content" style="white-space: normal;">
+      <div class="modal-header">
+        <h5 class="modal-title">Novo Processo</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label>Número do Processo</label>
+        <input id="newProcessNumber" type="text" class="form-control" placeholder="Ex.: 12345/2024">
+      </div>
+      <div class="modal-footer">
+        <button id="saveNewProcess" class="btn btn-primary">Adicionar</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Modal Tags -->
 <div class="modal fade" id="quickTagsModal" tabindex="-1" aria-labelledby="quickTagsModalLabel" aria-hidden="true">
@@ -761,16 +813,16 @@
 
 <script src="theme.js"></script>
 
-  <script src="kanban-automations.js"></script>
+<script src="kanban-automations.js"></script>
 <script src="assinador-sync.js"></script>
-  <script src="js/Sortable.min.js"></script>
-  <script src="js/bootstrap.min.js"></script>
-  <script src="secretarias.js"></script>
-  <script src="convocacao-bridge.js"></script>
-  <script src="quick-tags-manager.js"></script>
-  <script src="kanban.js"></script>
-  <script src="kanban-settings-hub.js"></script>
-  <script src="js/sweetalert2.min.js"></script>
-  <script src="listTags.js"></script>
+<script src="js/Sortable.min.js"></script>
+<script src="js/bootstrap.min.js"></script>
+<script src="secretarias.js"></script>
+<script src="convocacao-bridge.js"></script>
+<script src="quick-tags-manager.js"></script>
+<script src="kanban.js"></script>
+<script src="kanban-settings-hub.js"></script>
+<script src="js/sweetalert2.min.js"></script>
+<script src="listTags.js"></script>
 </body>
 </html>
